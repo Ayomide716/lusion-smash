@@ -1,12 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, type FormEvent } from "react";
 import { sendMessage, type ContactState } from "@/app/actions/contact";
+import { tellRoom } from "@/world/tell";
 
 const initial: ContactState = { status: "idle" };
 
+/** The letter in the room fills up as you write, and leaves when you send. */
+const write = (e: FormEvent<HTMLFormElement>) => {
+  const d = new FormData(e.currentTarget), n = (k: string) => String(d.get(k) ?? "").trim().length;
+  tellRoom({ writing: Math.min(1, (n("name") ? 0.12 : 0) + (n("email") ? 0.1 : 0) + Math.min(0.78, n("message") / 110)) });
+};
+
 export function ContactForm() {
   const [state, action, pending] = useActionState(sendMessage, initial);
+  useEffect(() => {
+    if (state.status === "success") tellRoom({ sent: true, writing: 1 });
+    return () => void tellRoom({ sent: false, writing: 0 });
+  }, [state.status]);
   const fields = state.status === "error" ? state.fields : undefined;
 
   if (state.status === "success")
@@ -21,7 +32,7 @@ export function ContactForm() {
   const why = (k: "name" | "email" | "message") => fields?.[k] && <span id={`${k}-error`} className="wrong">{fields[k]}</span>;
 
   return (
-    <form action={action} noValidate className="form" aria-label="Send a message">
+    <form action={action} onInput={write} noValidate className="form" aria-label="Send a message">
       <label>
         <span>Name</span>
         <input name="name" autoComplete="name" required {...bad("name")} />

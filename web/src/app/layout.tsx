@@ -76,7 +76,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <noscript>
-          <style>{`.beat-still{display:block!important}`}</style>
+          <style>{`.world{position:absolute}.beat-still{display:block!important;position:absolute;inset:0 0 auto;height:100svh}.beat-still img{width:100%;height:100%;object-fit:cover}.beat[data-pin]{height:auto;min-height:100svh}.beat[data-pin]>.words{position:relative;height:auto;min-height:100svh;opacity:1;visibility:visible!important}`}</style>
         </noscript>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
         <World />

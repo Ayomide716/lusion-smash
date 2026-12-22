@@ -4,11 +4,12 @@ import { Beat } from "@/components/Beat";
 import { ContactForm } from "@/components/ContactForm";
 import { CopyEmail } from "@/components/CopyEmail";
 import { Quotes } from "@/components/Quotes";
+import { Services } from "@/components/Services";
 
 export default function Home() {
   return (
     <>
-      <Beat at="lamp" className="beat-hero" pin label="hello" still={false}>
+      <Beat at="lamp" className="beat-hero" pin step={0.5} label="hello" still={false}>
         <h1 id="hello" className="t-xl">
           I’m Ayomide. I&nbsp;build websites, shops and apps that bring in customers.
         </h1>
@@ -24,7 +25,7 @@ export default function Home() {
 
       <div id="work">
         {projects.map((p) => (
-          <Beat key={p.slug} at={p.object} label={`t-${p.slug}`} className="beat-work" pin>
+          <Beat key={p.slug} at={p.object} label={`t-${p.slug}`} className="beat-work" pin step={0.56}>
             <h2 id={`t-${p.slug}`} className="t-lg">
               <Link href={`/work/${p.slug}`} className="plain">
                 {p.title}
@@ -48,59 +49,49 @@ export default function Home() {
         ))}
       </div>
 
-      <Beat at="lamp:desk" id="services" label="services-title" className="beat-desk" pin>
+      <Beat at="shelf" id="services" label="services-title" className="beat-rows" pin step={0.66}>
         <h2 id="services-title" className="t-lg">
           What I can make for you
         </h2>
-        <ul className="rows">
-          {services.map((s) => {
-            const proof = projects.find((p) => p.slug === s.proof);
-            return (
-              <li key={s.title}>
-                <Link href={`/work/${s.proof}`}>
-                  <h3>{s.title}</h3>
-                  <p>{s.body}</p>
-                  <span className="quiet">Like {proof?.title}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <Services items={services.map((s) => ({ ...s, like: projects.find((p) => p.slug === s.proof)?.title }))} />
       </Beat>
 
-      <Beat at="lamp:read" label="how-title" className="beat-read" still={false} fade={false}>
-        <div className="read-block">
-          <h2 id="how-title" className="t-lg">
-            How we’d work
-          </h2>
-          <ol className="steps">
-            {workflow.map((w) => (
-              <li key={w.title}>
-                <h3>{w.title}</h3>
-                <p>{w.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className="read-block">
-          <h2 className="t-lg">What clients say</h2>
-          <Quotes items={testimonials} />
-        </div>
-        <div className="read-block" id="about">
-          <h2 className="t-lg">One person, start to finish</h2>
-          <p className="t-body">
-            I’m a developer in Lagos. I handle the design, the build, the payments and the launch, so you talk to one person from the first message to the day your site goes live.
-          </p>
-          <p className="t-body">I test on ordinary Android phones and slow networks, because that’s how most people will meet your business.</p>
-          <p className="acts">
-            <Link href="/cv" className="link">
-              Hiring? Read my résumé
-            </Link>
-          </p>
-        </div>
+      <Beat at="steps" label="how-title" pin step={0.66}>
+        <h2 id="how-title" className="t-lg">
+          How we’d work
+        </h2>
+        <ol className="steps">
+          {workflow.map((w) => (
+            <li key={w.title}>
+              <h3>{w.title}</h3>
+              <p>{w.body}</p>
+            </li>
+          ))}
+        </ol>
       </Beat>
 
-      <Beat at="phone" id="contact" label="contact-title" className="beat-contact" pin>
+      <Beat at="radio" label="said-title" pin step={0.66}>
+        <h2 id="said-title" className="t-lg">
+          What clients say
+        </h2>
+        <Quotes items={testimonials} />
+      </Beat>
+
+      <Beat at="chair" id="about" label="about-title" pin step={0.62}>
+        <h2 id="about-title" className="t-lg">
+          One person, start to finish
+        </h2>
+        <p className="t-body">
+          I’m a developer in Lagos. I handle the design, the build, the payments and the launch, so you talk to one person from the first message to the day your site goes live.
+        </p>
+        <p className="acts">
+          <Link href="/cv" className="link">
+            Hiring? Open my résumé
+          </Link>
+        </p>
+      </Beat>
+
+      <Beat at="phone" id="contact" label="contact-title" pin step={0.62}>
         <h2 id="contact-title" className="t-xl">
           Tell me what you need.
         </h2>
@@ -108,15 +99,18 @@ export default function Home() {
           <a href={site.whatsapp.href} target="_blank" rel="noreferrer" className="btn">
             Message me on WhatsApp
           </a>
+          <Link href="/#write" className="link">
+            Write to me here
+          </Link>
         </p>
         <p className="t-body contact-mail">
           <CopyEmail />
         </p>
       </Beat>
 
-      <Beat at="phone:read" label="form-title" className="beat-read beat-form" fade={false} still={false}>
-        <h2 id="form-title" className="t-lg">
-          Or write to me here
+      <Beat at="letter" id="write" label="form-title" className="beat-form">
+        <h2 id="form-title" className="sr-only">
+          Write to me
         </h2>
         <ContactForm />
       </Beat>

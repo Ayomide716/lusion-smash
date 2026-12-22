@@ -3,8 +3,11 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Testimonial } from "@/content/site";
+import { tellRoom } from "@/world/tell";
 
-/** What clients said, one at a time. Swipe, or press a name. */
+const slide = (el: HTMLElement | null, i: number) => el?.scrollTo({ left: i * el.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+
+/** What clients said, one at a time. Swipe, press a name, or tap the radio: its needle follows. */
 export function Quotes({ items }: { items: Testimonial[] }) {
   const row = useRef<HTMLUListElement>(null);
   const [on, setOn] = useState(0);
@@ -12,15 +15,20 @@ export function Quotes({ items }: { items: Testimonial[] }) {
   useEffect(() => {
     const el = row.current;
     if (!el) return;
-    const read = () => setOn(Math.round(el.scrollLeft / el.clientWidth));
+    const read = () => {
+      const at = Math.round(el.scrollLeft / el.clientWidth);
+      setOn(at);
+      tellRoom({ quote: at });
+    };
+    // A tap on the radio tunes to the next one.
+    const next = () => slide(el, (Math.round(el.scrollLeft / el.clientWidth) + 1) % items.length);
     el.addEventListener("scroll", read, { passive: true });
-    return () => el.removeEventListener("scroll", read);
-  }, []);
-
-  const show = (i: number) => {
-    const el = row.current;
-    el?.scrollTo({ left: i * el.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  };
+    addEventListener("radio", next);
+    return () => {
+      el.removeEventListener("scroll", read);
+      removeEventListener("radio", next);
+    };
+  }, [items.length]);
 
   return (
     <div>
@@ -43,7 +51,7 @@ export function Quotes({ items }: { items: Testimonial[] }) {
       </ul>
       <div className="quote-names">
         {items.map((t, i) => (
-          <button key={t.name} type="button" aria-pressed={on === i} onClick={() => show(i)}>
+          <button key={t.name} type="button" aria-pressed={on === i} onClick={() => slide(row.current, i)}>
             {t.name}
           </button>
         ))}

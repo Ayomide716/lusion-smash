@@ -1,25 +1,92 @@
 import type { Metadata } from "next";
 import { experience, projects, site, skills } from "@/content/site";
-import { PrintButton } from "@/components/PrintButton";
+import Link from "next/link";
+import { Beat } from "@/components/Beat";
+import { Files } from "@/components/Files";
 
 export const metadata: Metadata = {
   title: "Résumé",
   description: `Résumé of ${site.name}, ${site.role}.`,
 };
 
+const pages = [
+  {
+    name: "Experience",
+    page: experience.map((job) => (
+      <div key={job.company}>
+        <h2>
+          {job.role}, {job.company}
+        </h2>
+        <p className="quiet">{job.period}</p>
+        <p>{job.summary}</p>
+      </div>
+    )),
+  },
+  {
+    name: "Projects",
+    page: (
+      <ul>
+        {projects.map((p) => (
+          <li key={p.slug}>
+            <Link href={`/work/${p.slug}`}>{p.title}</Link>
+            <p>{p.tagline}</p>
+          </li>
+        ))}
+      </ul>
+    ),
+  },
+  {
+    name: "Skills",
+    page: (
+      <dl>
+        {skills.map((s) => (
+          <div key={s.group}>
+            <dt>{s.group}</dt>
+            <dd>{s.items.join(", ")}</dd>
+          </div>
+        ))}
+      </dl>
+    ),
+  },
+];
+
+/** The résumé is a drawer with three folders. The paper version underneath is what prints. */
 export default function CV() {
   return (
-    <div data-beat="lamp:read" className="px-4 pt-28 pb-24 print:p-0">
-      <div className="mx-auto max-w-3xl rounded-lg bg-[#fbf5ea] p-7 text-[#15161a] shadow-2xl md:p-14 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
+    <>
+      <Beat at="chair:file" className="beat-cv" label="cv" still={false}>
+        <h1 id="cv" className="t-lg">
+          {site.name}
+        </h1>
+        <p className="t-md">
+          {site.role}
+          <br />
+          {site.location}
+        </p>
+        <p className="acts">
+          <a href="/ayomide-famoyegun-resume.pdf" download className="btn">
+            Download the PDF
+          </a>
+          <a href={`mailto:${site.email}`} className="link">
+            Email me
+          </a>
+        </p>
+        <Files items={pages} />
+      </Beat>
+      <div className="paper">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-black/10 pb-8">
           <div>
             <h1 className="text-4xl font-semibold tracking-tight">{site.name}</h1>
             <p className="mt-1 text-lg text-black/60">{site.role}</p>
           </div>
           <div className="text-right text-sm text-black/70">
-            <p>{site.email}</p>
+            <p>
+              <a href={`mailto:${site.email}`}>{site.email}</a>
+            </p>
             <p>{site.location}</p>
-            <p>{site.url.replace(/^https?:\/\//, "")}</p>
+            <p>
+              <a href={site.url}>{site.url.replace(/^https?:\/\//, "")}</a>
+            </p>
           </div>
         </header>
 
@@ -71,9 +138,6 @@ export default function CV() {
           </dl>
         </section>
       </div>
-      <div className="mt-6 flex justify-center print:hidden">
-        <PrintButton />
-      </div>
-    </div>
+    </>
   );
 }

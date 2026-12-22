@@ -1,7 +1,7 @@
 import type { V3 } from "./math";
 
-/** Every place the camera can stand still. "row" is the whole table at once; "dark" is the lamp switched off. */
-export const OBJECTS = ["lamp", "stall", "plant", "journal", "party", "books", "ember", "cake", "phone"] as const;
+/** The rooms in the order you walk through them. Each is named after the object that stands in it. */
+export const OBJECTS = ["lamp", "stall", "plant", "journal", "party", "books", "ember", "cake", "shelf", "steps", "radio", "chair", "phone", "letter"] as const;
 export type ObjectName = (typeof OBJECTS)[number];
 
 /** name: [colour, roughness, metal, grain, glow] */
@@ -47,7 +47,7 @@ export const BASE: Record<string, Mat> = {
 };
 
 export type Room = {
-  /** The one colour of the table and the wall. */
+  /** The one colour of the floor and the walls. */
   room: string;
   /** The light: colour, strength, where it hangs, where it points, how wide (degrees). */
   key: { c: string; i: number; from: V3; to: V3; cone: [number, number]; soft: number };
@@ -59,6 +59,10 @@ export type Room = {
   /** Materials that change in this room, so the object belongs to it. */
   mats?: Record<string, Mat>;
   gloss?: number;
+  /** No wall at the back: this room and the next are one. */
+  open?: boolean;
+  /** Light through the doorway from the room beyond, and its colour when it isn't simply that room's. */
+  door?: number;
 };
 
 const key = (o: Partial<Room["key"]> = {}): Room["key"] => ({ c: "#ffdcae", i: 1, from: [-2.6, 4.3, 2.7], to: [0, 0.35, 0], cone: [27, 5], soft: 0.5, ...o });
@@ -115,34 +119,68 @@ export const ROOMS: Record<ObjectName, Room> = {
     back: 0.6, fill: 0.55, rim: 0.8,
     mats: { cream: ["#fbead0", 0.5, 0, 0.12], porcelain: ["#b06a2c", 0.12] },
   },
+  shelf: {
+    room: "#17484a",
+    key: key({ from: [-2.4, 3.4, 3.4], to: [0, 0.8, 0], cone: [27, 5], i: 0.95 }),
+    back: 0.6, fill: 0.6, rim: 0.9,
+    glow: { c: "#ffc98a", i: 0.3, at: [0, 1.2, 0.35], halo: 0 },
+    mats: { oak: ["#b27b45", 0.45, 0, 0.6], oakdark: ["#6d4327", 0.55, 0, 0.6], pink: ["#dc4a34", 0.35], cream: ["#f0dfc4", 0.5, 0, 0.2], bake: ["#1b1a20", 0.2], shadein: ["#fbeedb", 0.5, 0, 0, 0.8], navy: ["#25486b", 0.4], green: ["#3f8a5c", 0.45], jam: ["#c4552f", 0.4] },
+  },
+  steps: {
+    room: "#4a2a5e",
+    key: key({ from: [-2.5, 3.7, 3.2], to: [0, 0.6, 0], cone: [28, 6], c: "#ffe0b8" }),
+    back: 0.7, fill: 0.6, rim: 0.9,
+    mats: { enamel: ["#5a3272", 0.4], paper: ["#f6ecdc", 0.8, 0, 0.1], ivory: ["#e6d3bb", 0.8, 0, 0.1], ink: ["#33203f", 0.6] },
+  },
+  radio: {
+    room: "#8a5718",
+    key: key({ from: [-2.4, 4, 3], to: [0, 0.8, 0] }),
+    back: 0.6, fill: 0.55, rim: 0.8,
+    glow: { c: "#ffbe6a", i: 0.16, at: [0.21, 1, 0.45], halo: 0 },
+    mats: { enamel: ["#17524c", 0.2], oak: ["#9a5f2c", 0.42, 0, 0.6], amber: ["#c79a55", 0.75, 0, 0.7], cream: ["#ecd9b8", 0.5], shadein: ["#ffe9bd", 0.5, 0, 0, 1.4], pink: ["#d8402a", 0.35] },
+  },
+  chair: {
+    room: "#1d3a63",
+    key: key({ from: [-2.7, 4, 2.8], to: [0, 0.6, 0], c: "#ffe0b8" }),
+    back: 0.65, fill: 0.62, rim: 0.9,
+    mats: { enamel: ["#2a5488", 0.24], oak: ["#c08a4e", 0.45, 0, 0.6], pink: ["#e0573a", 0.6, 0, 0.4], amber: ["#d79a3c", 0.7, 0, 0.3], cream: ["#ecd9bb", 0.7, 0, 0.3] },
+  },
   phone: {
     room: "#7d1f17",
-    key: key({ from: [-2.5, 4.3, 2.9], c: "#ffd3a0" }),
-    back: 0.75, fill: 0.55, rim: 1,
+    key: key({ from: [-2.5, 4, 2.9], c: "#ffd3a0" }),
+    back: 0.4, fill: 0.55, rim: 1, open: true,
     mats: { enamel: ["#b22a18", 0.14] },
+  },
+  letter: {
+    room: "#7d1f17",
+    key: key({ from: [-2.2, 4, 2.4], to: [0, 0.5, 0], c: "#ffd9a8" }),
+    back: 0.6, fill: 0.55, rim: 0.9, door: 1.5,
+    mats: { oak: ["#a56a35", 0.42, 0, 0.6], oakdark: ["#6d4024", 0.5, 0, 0.6], cream: ["#f3e2c8", 0.75, 0, 0.1], ivory: ["#e7d2b3", 0.75, 0, 0.1], pink: ["#b4281c", 0.3], bake: ["#1b1214", 0.15] },
   },
 };
 
 /**
- * Where the camera stands. Angles in degrees, sizes in table units; sx and sy
- * slide the finished picture (1 = half a screen) to leave room for words.
+ * How an object stands in its room: seen from this many degrees to its side,
+ * this big, and which part of it is its middle. On a tall screen the objects
+ * take turns, one on each side of the way through; on a wide one they all keep
+ * to the right, clear of the words.
  */
-export type Stand = { slot: number; az: number; el: number; dist: number; at: V3; sx: number; sy: number; light: number; dim: number };
-type Seat = Partial<Stand>;
+export type Seat = { side: 1 | -1; az: number; size: number; mid: number };
+const seat = (side: 1 | -1, az: number, size: number, mid = 0): Seat => ({ side, az, size, mid });
 
-const seat = (slot: number, tall: Seat, wide: Seat) => ({
-  tall: { slot, az: -16, el: 13, dist: 10.2, at: [0.05, 0.62, 0], sx: 0, sy: 0.3, light: 1, dim: 1, ...tall } as Stand,
-  wide: { slot, az: -16, el: 13, dist: 8.4, at: [0.05, 0.62, 0], sx: 0.36, sy: 0, light: 1, dim: 1, ...wide } as Stand,
-});
-
-export const STANDS: Record<ObjectName, { tall: Stand; wide: Stand }> = {
-  lamp: seat(0, { az: 12, el: 9, dist: 12.6, at: [-0.27, 0.86, 0], sy: 0.4 }, { az: 12, el: 9, dist: 10.6, at: [-0.27, 0.82, 0] }),
-  stall: seat(1, { az: -24, at: [0.0, 0.84, 0], dist: 14 }, { az: -24, at: [0.02, 0.84, 0], dist: 11 }),
-  plant: seat(2, { at: [0.34, 0.68, 0], dist: 12.6 }, { at: [0.28, 0.7, 0], dist: 10 }),
-  journal: seat(3, { az: -14, el: 36, at: [-0.08, 0.05, 0], dist: 13.2 }, { az: -14, el: 36, at: [-0.12, 0.1, 0], dist: 10.4 }),
-  party: seat(4, { az: -18, el: 15, at: [0.16, 0.6, 0], dist: 12.4 }, { az: -18, el: 15, at: [0.12, 0.62, 0], dist: 10 }),
-  books: seat(5, { az: -20, el: 15, at: [0.28, 0.42, 0], dist: 13 }, { az: -20, el: 15, at: [0.3, 0.42, 0], dist: 9.6 }),
-  ember: seat(6, { az: -12, el: 19, at: [0.16, 0.45, 0], dist: 11.6 }, { az: -12, el: 19, at: [0.16, 0.45, 0], dist: 9.2 }),
-  cake: seat(7, { az: -14, el: 13, at: [0.26, 0.85, 0], dist: 14 }, { az: -14, el: 13, at: [0.28, 0.85, 0], dist: 10.8 }),
-  phone: seat(8, { az: -16, el: 16, at: [-0.02, 0.45, 0], dist: 12.8 }, { az: -18, el: 16, at: [0, 0.45, 0], dist: 9.2 }),
+export const SEATS: Record<ObjectName, Seat> = {
+  lamp: seat(1, 12, 0.92, -0.27),
+  stall: seat(-1, -24, 0.86),
+  plant: seat(1, -16, 1.02, 0.32),
+  journal: seat(-1, -14, 0.92),
+  party: seat(1, -18, 0.98, 0.14),
+  books: seat(-1, -20, 1.08, 0.28),
+  ember: seat(1, -12, 1.1, 0.16),
+  cake: seat(-1, -14, 0.92, 0.26),
+  shelf: seat(1, -16, 0.87),
+  steps: seat(1, 14, 0.86),
+  radio: seat(-1, -14, 1, 0.05),
+  chair: seat(1, 8, 0.96),
+  phone: seat(-1, -18, 1.12, -0.02),
+  letter: seat(1, 10, 1),
 };

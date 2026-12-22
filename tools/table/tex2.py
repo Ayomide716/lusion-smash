@@ -1,7 +1,7 @@
 import numpy as np, math
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 # contact shadows, one tile per object, in table order
-names=['lamp','stall','plant','journal','party','books','ember','cake','phone']; T=128
+names=['lamp','stall','plant','journal','party','books','ember','cake','shelf','steps','radio','chair','phone','letter']; T=128
 o=Image.new('L',(T*len(names),T),255)
 for i,n in enumerate(names):
     a=np.load(f'out/ao_{n}.npy')[::-1]; im=Image.fromarray((np.clip(a,0,1)*255).astype('uint8')).resize((T,T),Image.LANCZOS)
@@ -47,3 +47,19 @@ for y,w in ((1420,300),(1462,420),(1504,260)): squig(330,330+w,y,4,95,4)
 im=im.filter(ImageFilter.GaussianBlur(.8)); g=np.asarray(im).astype('f4')/255; n=np.random.default_rng(1).random((H,W)); g=1-(1-g)*(.82+.3*n)
 pap=np.array([250,240,222.]); ink=np.array([52,38,36.]); c=ink+(pap-ink)*np.clip(g,0,1)[...,None]
 Image.fromarray(c.clip(0,255).astype('uint8')).resize((600,805),Image.LANCZOS).save('out/sketch.webp',quality=62,method=6)
+
+# the letter that fills in as the form is written: quick handwriting, nothing legible
+W,H=900,1160; im=Image.new('L',(W,H),255); d=ImageDraw.Draw(im); r=np.random.default_rng(8)
+def hand(x0,x1,y,sz=26,w=4.2):
+    x=x0
+    while x<x1-40:
+        L=min(r.uniform(40,150),x1-x); n=int(L/3.2); ph=r.random()*6; pts=[]
+        for k in range(n):
+            t=k/ n; up=(1.9 if r.random()<.0 else 1); a=sz*.36*(1+.7*math.sin(k*.23+ph)**8*2); pts.append((x+t*L+sz*.16*math.cos(k*.62+ph),y-a*(.5+.5*math.sin(k*.62+ph))+2.2*math.sin(k*.05)))
+        for a,b in zip(pts[:-1],pts[1:]): d.line([a,b],fill=int(np.clip(48+r.normal()*12,20,120)),width=max(2,int(round(w+r.normal()*.5))))
+        x+=L+r.uniform(18,34)
+hand(90,360,170,50,10)
+for i in range(8): hand(90,810 if i%4!=3 else 520,300+i*88,40,9)
+hand(500,790,1050,60,11)
+im=im.filter(ImageFilter.GaussianBlur(.7)); g=np.asarray(im).astype('f4')/255; pap=np.array([252,244,228.]); ink=np.array([44,34,52.]); c=ink+(pap-ink)*g[...,None]
+Image.fromarray(c.clip(0,255).astype('uint8')).resize((450,580),Image.LANCZOS).save('out/letter.webp',quality=60,method=6)

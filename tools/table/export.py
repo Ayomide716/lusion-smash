@@ -1,7 +1,7 @@
 import sys; sys.path.insert(0,'.'); from lib import *; import models2; import struct, json, gzip, time
-bpy.ops.wm.open_mainfile(filepath='out/objs.blend'); S=bpy.context.scene
-names=sys.argv[1].split(',') if len(sys.argv)>1 else ['lamp','stall','ember','cake','journal','party','plant','books','phone']
-parts={'stall_awning','stall_bulbs','ember_coals','cake_dome','cake_slice','journal_leaf','journal_gear','gift_lid','plant_leaves','book_top','lamp_cord','phone_handset','phone_dial'}
+bpy.ops.wm.open_mainfile(filepath='/root/b3d/objs.blend'); S=bpy.context.scene
+names=sys.argv[1].split(',') if len(sys.argv)>1 else ['lamp','stall','ember','cake','journal','party','plant','books','phone','shelf','steps','radio','chair','letter']
+parts={'stall_awning','stall_bulbs','ember_coals','cake_dome','cake_slice','journal_leaf','journal_gear','gift_lid','plant_leaves','book_top','lamp_cord','phone_handset','phone_dial','shelf_sign','shelf_basket','shelf_beads','shelf_phone','steps_note','steps_plan','steps_fold','steps_plane','radio_needle','radio_knob','cab_drawer','cab_f1','cab_f2','cab_f3','letter_sheet','letter_half','letter_env','letter_flap','letter_pen'}
 MATN=[k for k in PAL if k not in('wood',)]
 S.render.engine='CYCLES'; S.cycles.samples=48; S.cycles.device='CPU'
 w=bpy.data.worlds.new('w'); S.world=w; w.light_settings.distance=.7
@@ -62,7 +62,7 @@ for n in names:
             if q[0] in ('gift_lid','book_top'): q[2].hide_render=(b[0]==n and q[0]=='gift_lid')
         bpy.ops.object.select_all(action='DESELECT'); b[2].select_set(True); bpy.context.view_layer.objects.active=b[2]; bpy.ops.object.bake(type='AO',target='VERTEX_COLORS')
     bpy.ops.object.select_all(action='DESELECT'); go.select_set(True); bpy.context.view_layer.objects.active=go; S.cycles.samples=160; bpy.ops.object.bake(type='AO',target='IMAGE_TEXTURES',margin=0); S.cycles.samples=48
-    np.save(f'out/ao_{n}.npy',np.array(img.pixels[:],dtype='f4').reshape(192,192,4)[...,0])
+    np.save(f'/root/b3d/out/ao_{n}.npy',np.array(img.pixels[:],dtype='f4').reshape(192,192,4)[...,0])
     blob=bytearray(); J={'name':n,'mats':MATN,'parts':[]}
     for pn,po,o,mm,uvs in built:
         me=o.data; nl=len(me.loops); cn=wnorm(me); vi=np.empty(nl,'i4'); me.loops.foreach_get('vertex_index',vi)

@@ -1,34 +1,41 @@
 # Famoyegun Ayomide, portfolio
 
-One dark room and one lamp. Each project is an object on the same table, in a room painted its own colour, and the camera
-walks from one to the next as you scroll. The text is ordinary HTML and never waits for the 3D.
+A walk through fourteen lamplit rooms in a row. Each project is an object in a room painted its own colour, and scrolling
+walks you through the doorways from one to the next. The text is ordinary HTML and never waits for the 3D.
 
 ## Structure
 
 | Path | What |
 |---|---|
 | `web/` | Next.js 16 site (TypeScript, Tailwind CSS 4) with its own small WebGL 2 engine and no 3D library |
-| `web/src/world/` | The room: engine, shaders, colours and lights, and where the camera stands |
-| `web/public/world/` | The nine objects (20 to 85 KB each) and a still picture of every place |
-| `tools/table/` | Blender (Python) scripts that model the objects, and the script that takes the stills |
+| `web/src/world/` | The rooms: engine, shaders, colours and lights, and the walk |
+| `web/public/world/` | The fourteen objects (9 to 85 KB each) and a still picture of every place |
+| `tools/table/` | Blender (Python) scripts that model the objects, and the scripts that take the stills, share images and PDF |
 | `engine/`, `services/` | From the earlier design (WebAssembly fluid, weather and visitor services). The site no longer uses them |
 
-## The room
+## The walk
 
-- `World.tsx` sits in the layout, so changing page never rebuilds the scene. Any element with `data-beat="place"` tells the
-  camera where to be: `stall`, `stall:close` (a project page), `stall:read` (a quiet wall behind text), `lamp:desk`.
+- `walk.ts` holds the building (one box room every `DEEP` metres) and where you stand for each place. A place is an object's
+  name with an optional mode: `stall`, `stall:close` (a project page), `stall:read` (turned to the side wall, behind text),
+  `chair:file` (the résumé drawer).
+- `World.tsx` sits in the layout, so changing page never rebuilds the scene. It reads the page's `data-beat="place"` elements
+  and tells the engine how far along the walk the page is. Scrolling is the browser's own.
+- `Beat.tsx` is one stop. Its words hold still on screen and hand over to the next stop's.
+- `rooms.ts` holds the order of the rooms and every colour and light. `tell.ts` is how the page tells a room about something:
+  the open service, the quote on show, what's typed in the form, the open résumé tab.
+- Only the rooms you can see are drawn, each inside the doorway you see it through, and nothing is redrawn while nothing moves.
 - **First paint**: a still of the first frame is in the HTML. The live picture is always a crop of the same frame
-  (`FRAME` in `engine.ts`), so when it takes over nothing moves. After changing an object, a light or a camera, take the
+  (`FRAME` in `walk.ts`), so when it takes over nothing moves. After changing an object, a light or a camera, take the
   stills again with `tools/table/stills.mjs`.
-- **Moving between pages**: the camera travels from wherever it is. Going into a project turns its object once.
 - **Fallback**: reduced motion, data saver, 2G, no WebGL 2, no graphics chip, or a phone that can't keep up all show the
   stills, one behind each part of the page.
-- `rooms.ts` holds every colour, light and camera position.
 - Sideways drags turn an object, a tap opens its project, and a tap on the lamp switches it off and on. Up and down swipes
   always scroll the page.
 - `?3d` forces the live scene on, for testing in software renderers.
-- To change an object, edit `tools/table/models.py` or `models2.py`, then run `mkdir -p out && python build.py && python
-  export.py` with Blender's Python (`bpy`), and copy `out/*.bin` to `web/public/world/`.
+- To change an object, edit `tools/table/models.py`, `models2.py` or `models3.py`, then run `mkdir -p out && python build.py &&
+  python export.py` with Blender's Python (`bpy`), and copy `out/*.bin` to `web/public/world/`.
+- The résumé on `/cv` and its print version come from `site.ts` and `app/cv/page.tsx`. After changing them, make the PDF again
+  with `tools/table/pdf.mjs` (build with `NEXT_PUBLIC_SITE_URL` set first).
 
 ## Develop
 

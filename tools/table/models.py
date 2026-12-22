@@ -125,7 +125,12 @@ def cake():
     lathe('knob',[(0,0),(.05,0),(.052,.008),(.022,.02),(.02,.04),(.045,.065),(.052,.09),(.042,.115),(0,.128)],'brass',d,(0,0,.806),seg=32,sharp=60)
     return g
 def journal():
-    g=grp('journal'); w,d=.78,1.06; g2=grp('jr_in',g); 
+    # an open book on a lectern, so it faces whoever walks in
+    g=grp('journal'); w,d=.78,1.06; T=math.radians(40); fz=.42; g2=grp('jr_in',g,(0,0,fz+d*math.sin(T)/2+.03)); g2.rotation_euler=(T,0,0)
+    lw,ld=2*w+.02,d+.02; dy,dz=ld*math.cos(T)/2,ld*math.sin(T); cz=fz
+    rbox('lt_top',lw+.1,ld+.06,.045,.012,'oak',g2,(0,0,-.024)); rbox('lt_lip',lw+.1,.045,.07,.012,'oak',g2,(0,-ld/2-.03,.012))
+    for s in (-1,1): obj('lt_side',[(s*.56-.03*k,y,z) for k in (-1,1) for y,z in ((-dy*.7,0),(dy*.8,0),(dy*.8,cz+dz*.9-.02),(-dy*.7,cz+dz*.15-.02))],[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],'oakdark',g,sharp=30)
+    rbox('lt_back',1.1,.03,.5,.008,'oakdark',g,(0,dy*.6,.4))
     rbox('jr_cov',2*w+.1,d+.07,.022,.009,'navy',g2,(0,0,.012),seg=3)
     H=.085
     def top(u): return .024+H*(1-(1-min(1,u*4.2))**3)*(1-.42*u)*(1-.0*u)
@@ -141,12 +146,12 @@ def journal():
     # ribbon
     grid('jr_rib',lambda u,v:(.03+.03*u+.05*math.sin(v*5)*v, d/2-.1-v*(d+.16), .118*(1 if v<.86 else max(0,1-(v-.86)*6.5))+.004),2,40,'satin',g2,thick=.003,uv=False)
     # pen
-    p=grp('pen',g,(.42,-.2,.108)); p.rotation_euler=(0,math.radians(1.2),1.02)
+    p=grp('pen',g2,(.42,-.2,.108)); p.rotation_euler=(0,math.radians(1.2),1.02)
     prof=[(0,-.34),(.004,-.34),(.012,-.27),(.02,-.24),(.026,-.235),(.028,-.12),(.0285,.02)]; 
     lathe('pen1',prof,['ink'],p,(0,0,0),rot=(0,pi/2,0),seg=20); lathe('nib',[(0,-.36),(.003,-.355),(.012,-.27),(.0205,-.238),(0,-.236)],'brass',p,rot=(0,pi/2,0),seg=16)
     lathe('pen2',[(0.0285,.02),(.031,.02),(.031,.035),(.0285,.035)],'brass',p,rot=(0,pi/2,0),seg=20); lathe('pen3',[(.0285,.035),(.03,.2),(.024,.36),(.012,.385),(0,.388)],'ink',p,rot=(0,pi/2,0),seg=20)
     # brass gear, for an engineering journal
-    q=grp('journal_gear',g,(-1.1,-.42,0)); T=16; V=[];F=[]
+    q=grp('journal_gear',g,(-.86,-.62,0)); T=16; V=[];F=[]
     ring=[]
     for i in range(T*4): a=2*pi*(i-.5)/(T*4); rr=.2 if (i%4) in (0,1) else .165; ring.append((rr*math.cos(a),rr*math.sin(a)))
     bm=bmesh.new(); inner=[(.05*math.cos(2*pi*(i-.5)/(T*4)),.05*math.sin(2*pi*(i-.5)/(T*4))) for i in range(T*4)]; n=T*4

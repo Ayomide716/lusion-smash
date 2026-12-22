@@ -45,7 +45,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
   return (
     <article key={project.slug}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <Beat at={`${project.object}:close`} className="beat-hero beat-case" label="case" pin still={false}>
+      <Beat at={`${project.object}:close`} className="beat-hero beat-case" label="case" pin step={0.5} still={false}>
         <h1 id="case" className="t-xl curtain">
           <span>{project.title}</span>
         </h1>
@@ -65,7 +65,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
         </p>
       </Beat>
 
-      <Beat at={`${project.object}:read`} className="beat-read beat-story" fade={false} still={false}>
+      <Beat at={`${project.object}:read`} className="beat-read beat-story" still={false}>
         <div className="story">
           <div className="story-shot">{project.image && <ProjectVisual project={project} />}</div>
           <div className="story-words">
@@ -116,7 +116,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
         </div>
       </Beat>
 
-      <Beat at={`${next.object}:next`} className="beat-last" label="next" fade={false}>
+      <Beat at={`${next.object}:next`} className="beat-last" label="next">
         <p className="quiet">Next</p>
         <h2 id="next" className="t-lg">
           <Link href={`/work/${next.slug}`} className="plain">

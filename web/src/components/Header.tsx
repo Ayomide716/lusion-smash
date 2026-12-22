@@ -13,7 +13,7 @@ const links = [
   { href: "/#contact", label: "Contact" },
 ];
 
-/** My name and the menu. It steps aside while you read down and comes back when you scroll up. */
+/** My name and the menu, always one tap away. */
 export function Header() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -26,14 +26,8 @@ export function Header() {
   }
 
   useEffect(() => {
-    let last = window.scrollY;
-    const on = () => {
-      const y = window.scrollY;
-      if (Math.abs(y - last) < 6) return;
-      bar.current?.toggleAttribute("data-away", y > last && y > 120);
-      bar.current?.toggleAttribute("data-solid", y > 40);
-      last = y;
-    };
+    // Only pages of running text need something behind the menu.
+    const on = () => bar.current?.toggleAttribute("data-solid", window.scrollY > 40 && window.location.pathname !== "/");
     window.addEventListener("scroll", on, { passive: true });
     return () => window.removeEventListener("scroll", on);
   }, []);
