@@ -13,7 +13,6 @@ export function ThemeToggle() {
       type="button"
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
       aria-pressed={dark}
-      data-cursor={dark ? "Light" : "Dark"}
       onClick={(e) => toggleTheme(e.clientX || undefined, e.clientY || undefined)}
       className="flex size-10 items-center justify-center rounded-full text-fg/80 transition-colors hover:bg-fg/5 hover:text-fg"
     >

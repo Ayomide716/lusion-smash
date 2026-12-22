@@ -1,20 +1,34 @@
 # Famoyegun Ayomide — Portfolio
 
-A full-stack product engineer's portfolio: a white, pink-accented site with a live GPU particle field behind the content. Particles form
-my initials, then morph into a new shape for each section as you scroll, and swirl around the cursor.
+A full-stack developer's portfolio. The home page is a workshop table: seven objects, one per project, that the camera
+visits as you scroll. The text is ordinary HTML and shows first; the 3D arrives after it.
 
 ## Structure
 
 | Path | What |
 |---|---|
 | `web/` | Next.js 16 site (TypeScript, Tailwind CSS 4, React Three Fiber, three.js WebGPU + TSL) |
+| `tools/table/` | Blender (Python) scripts that model the table objects and write `web/public/table/table.bin` |
 | `engine/` | Rust + C++ → one WebAssembly module: cursor dynamics and a Navier–Stokes fluid solver |
 | `services/mood/` | Python (FastAPI): Lagos time of day + live weather → scene palette and turbulence |
 | `services/presence/` | Go WebSocket hub: other visitors' cursors and a live "here now" count |
 | `render.yaml` | Render Blueprint that deploys both services on the free plan |
 | `.claude/skills/` | Claude Code skills for three.js / WebGPU / TSL work |
 
-## How the scene works
+## The work table
+
+- `web/src/components/table/WorkTable.tsx` holds the words, links and still pictures. It loads `scene.ts` only after the
+  page has loaded, and never with reduced motion, data saver, a 2G connection or no WebGL. Those visitors get the stills.
+- `scene.ts` draws everything with plain three.js: one palette, one light (a window by day, a lamp in the dark theme)
+  and one spring, so every object looks and moves like part of the same set. It lowers its own quality on slow devices
+  and hands back to the stills if that isn't enough.
+- Vertical swipes always scroll the page; sideways drags turn the object.
+- `?3d` forces the 3D on, for testing in software renderers.
+- To change an object, edit `tools/table/models.py`, then run `build.py` and `export.py` with Blender's Python (`bpy`).
+
+## How the particle field works
+
+The field now lives only on `/how-it-works` and the 404 page.
 
 - **Simulation** (`web/src/components/scene/simulation.ts`): a TSL compute kernel updates every particle on the GPU —
   a spring towards the current shape, curl-noise turbulence and cursor swirl. Shape targets are stored in float
@@ -45,20 +59,8 @@ my initials, then morph into a new shape for each section as you scroll, and swi
 
 Debug query params: `?renderer=webgl|webgpu` picks a backend (and disables the slow-device watchdog), `?fx=0` disables post-processing.
 
-2D motion (`web/src/components/motion/`): custom cursor with contextual labels, magnetic CTAs, masked split-text
-headlines, a scroll-velocity marquee, a statement that lights up word by word, count-up metrics, tilt + spotlight
-project cards, a scroll-drawn timeline, a scroll progress bar, rolling nav links, particle page transitions (the field blasts out and reforms into the next page) and a
-letter-by-letter footer wordmark. Set pieces: a 0→100 loading counter, a pinned horizontal Work gallery, stacking
-principle cards, a scroll-driven pink circle reveal for Contact, scrambling section labels, a full-screen mobile menu
-and optional synthesised UI sound (Web Audio, off by default): click/hover blips plus a generative ambient of slow
-sine chords and pentatonic chimes through a light echo room — a fixed set of crossfading oscillators, large audio
-buffers and a limiter keep it crackle-free on phones. A light/dark toggle wipes the new theme in as a circle from
-the click point (View Transitions API) and is applied before first paint from `localStorage`; the particles switch to
-additive glow on dark. Hero letters thin out under the cursor (variable font axis), and clicks send a shockwave ring
-through the particle field. The particles spell whatever you hover (nav links, project names; on phones, the
-project crossing the middle of the screen), sway with phone tilt, and the fluid's dye field is drawn as a soft ink
-trail behind the cursor. Everything is transform/opacity/clip-path only and
-switches off under reduced motion.
+2D motion is deliberately small: sections ease up a little as they arrive, one statement lights up word by word, and the
+footer letters can be thrown. All of it switches off under reduced motion.
 
 Design system: generated with the ui-ux-pro-max skill (`.claude/skills/ui-ux-pro-max`) — creative-pink-on-neutral palette,
 Space Grotesk + Archivo, glass nav, parallax that switches off under reduced motion.

@@ -50,7 +50,7 @@ export default function CV() {
           <ul className="mt-4 space-y-3">
             {projects.map((p) => (
               <li key={p.slug}>
-                <span className="font-semibold">{p.title}</span> — {p.tagline}{" "}
+                <span className="font-semibold">{p.title}</span>: {p.tagline}{" "}
                 <span className="text-black/55">
                   ({p.metrics[0].value} {p.metrics[0].label})
                 </span>

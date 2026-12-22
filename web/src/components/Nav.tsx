@@ -5,17 +5,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { site } from "@/content/site";
-import { ScrollProgress } from "@/components/motion/ScrollProgress";
-import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { MobileMenu } from "@/components/MobileMenu";
-import { LiveCount } from "@/components/LiveCount";
 
 const links = [
   { href: "/#work", label: "Work" },
   { href: "/#services", label: "Services" },
   { href: "/#about", label: "About" },
-  { href: "/how-it-works", label: "How it works" },
   { href: "/#contact", label: "Contact" },
 ];
 
@@ -62,11 +58,11 @@ export function Nav() {
   return (
     <header
       data-scrolled={scrolled}
-      className="fixed inset-x-0 top-0 z-50 border-b border-transparent bg-panel/40 backdrop-blur-md backdrop-saturate-150 transition-[background-color,border-color,backdrop-filter] duration-500 data-[scrolled=true]:border-line data-[scrolled=true]:bg-panel/70 data-[scrolled=true]:backdrop-blur-xl print:hidden"
+      className="fixed inset-x-0 top-0 z-50 border-b border-transparent bg-transparent transition-[background-color,border-color,backdrop-filter] duration-500 data-[scrolled=true]:border-line/60 data-[scrolled=true]:bg-panel/70 data-[scrolled=true]:backdrop-blur-xl print:hidden"
     >
       <nav aria-label="Primary" className="container-page flex h-16 items-center justify-between gap-4 md:h-18">
         <Link href="/" className="flex items-center gap-2.5 font-display text-base font-semibold tracking-tight">
-          <span aria-hidden className="size-2.5 rounded-full bg-accent shadow-[0_0_14px] shadow-pink" />
+          <span aria-hidden className="size-2.5 rounded-full bg-accent" />
           {site.shortName}
         </Link>
         <ul className="hidden items-center gap-1 text-sm font-medium md:flex">
@@ -75,7 +71,6 @@ export function Nav() {
               <Link
                 href={l.href}
                 aria-current={active === l.href ? "location" : undefined}
-                data-particles={l.label.toUpperCase()}
                 className="group relative isolate block overflow-hidden rounded-full px-3.5 py-2 text-fg/70 transition-colors duration-200 hover:text-fg aria-[current]:text-fg"
               >
                 {/* The "you are here" pill glides between links as you scroll. */}
@@ -102,19 +97,16 @@ export function Nav() {
           ))}
         </ul>
         <div className="flex items-center gap-2">
-          <LiveCount className="hidden lg:inline-flex" />
-          <SoundToggle />
           <ThemeToggle />
           <Link
             href="/cv"
-            className="hidden h-10 items-center rounded-full bg-fg px-5 text-sm font-medium text-canvas transition-transform duration-300 ease-out-expo hover:scale-[1.04] md:flex"
+            className="hidden h-10 items-center rounded-full bg-fg px-5 text-sm font-medium text-canvas transition-colors duration-300 hover:bg-accent hover:text-on-accent md:flex"
           >
             Résumé
           </Link>
           <MobileMenu links={links} />
         </div>
       </nav>
-      <ScrollProgress />
     </header>
   );
 }

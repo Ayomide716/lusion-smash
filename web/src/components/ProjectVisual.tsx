@@ -15,11 +15,11 @@ export function ProjectVisual({ project, size }: { project: Project; size: "card
     const aspect = backdrop ? 9 / 17 : width / height;
     return (
       <div
-        style={{ aspectRatio: aspect, background: backdrop }}
-        className={`relative overflow-hidden border-fg bg-fg shadow-[0_30px_80px_-30px_rgb(10_10_11/0.5)] ${
+        className={`overflow-hidden border-fg bg-fg shadow-[0_30px_80px_-30px_rgb(10_10_11/0.5)] ${
           hero ? "w-full max-w-[20rem] rounded-[2.5rem] border-[6px]" : "w-full rounded-[1.4rem] border-[4px]"
         }`}
       >
+        <div className="relative" style={{ aspectRatio: aspect, background: backdrop }}>
         <Image
           src={src}
           alt={alt}
@@ -30,6 +30,7 @@ export function ProjectVisual({ project, size }: { project: Project; size: "card
         />
         {/* Speaker notch */}
         <span aria-hidden className="absolute top-2 left-1/2 h-1.5 w-12 -translate-x-1/2 rounded-full bg-fg" />
+        </div>
       </div>
     );
   }

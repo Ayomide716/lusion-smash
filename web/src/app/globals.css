@@ -84,15 +84,6 @@ html[data-theme="dark"] {
     cursor: pointer;
   }
 
-  /* Custom cursor (fine pointers only, see components/motion/Cursor.tsx). */
-  html.has-custom-cursor,
-  html.has-custom-cursor * {
-    cursor: none;
-  }
-  html.has-custom-cursor :is(input, textarea) {
-    cursor: text;
-  }
-
   html.lenis,
   html.lenis body {
     height: auto;
@@ -108,7 +99,7 @@ html[data-theme="dark"] {
   border: 1px solid var(--glass-border, rgb(10 10 11 / 0.07));
   box-shadow:
     inset 0 1px 0 var(--glass-highlight, rgb(255 255 255 / 0.8)),
-    0 24px 60px -30px rgb(219 39 119 / 0.25);
+    0 24px 60px -36px rgb(10 10 11 / 0.18);
   /* Prefixed first: the minifier keeps the last of the pair, and Chrome needs the unprefixed one. */
   -webkit-backdrop-filter: blur(18px) saturate(160%);
   backdrop-filter: blur(18px) saturate(160%);
@@ -167,59 +158,6 @@ html[data-scene="on"] .scene-fallback {
     radial-gradient(45% 40% at 72% 36%, rgb(236 72 153 / 0.14), transparent 70%),
     radial-gradient(40% 40% at 22% 72%, rgb(244 114 182 / 0.12), transparent 70%),
     var(--color-canvas);
-}
-
-/* Intro curtain. It fades once the counter reaches 100; the CSS delay is a
-   fail-safe so content is never stuck behind it if JavaScript never runs. */
-.intro-curtain {
-  animation: curtain-out 0.9s var(--ease-out-expo) 6s forwards;
-}
-/* A different keyframes name so the browser starts a fresh animation: changing
-   only the timing of a running one would jump straight to its end state. */
-.intro-curtain[data-done="true"] {
-  animation: curtain-out-now 0.9s var(--ease-out-expo) forwards;
-}
-html.no-intro .intro-curtain {
-  display: none;
-}
-.intro-bar {
-  animation: intro-bar 2.4s var(--ease-out-expo) forwards;
-}
-
-/* The curtain fades rather than slides, revealing the particles gathering behind it. */
-@keyframes curtain-out {
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-@keyframes curtain-out-now {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    visibility: hidden;
-  }
-}
-
-@keyframes intro-bar {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .intro-curtain {
-    animation: curtain-out 0.01s linear 0.2s forwards;
-  }
-  .intro-curtain[data-done="true"] {
-    animation: curtain-out-now 0.01s linear forwards;
-  }
 }
 
 @media print {
@@ -328,5 +266,251 @@ html.no-intro .intro-curtain {
   to {
     opacity: 0;
     transform: translateY(-48px) scale(1.1);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The work table (components/table). The stage is pinned behind the words;
+   wide screens put the words beside the object, tall screens put them below.
+   ------------------------------------------------------------------------- */
+.wt-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.wt-flow {
+  position: relative;
+  margin-top: -100vh;
+  margin-top: -100svh;
+  pointer-events: none;
+}
+.wt-flow :is(a, button, input, .wt-card) {
+  pointer-events: auto;
+}
+.wt-canvas,
+.wt-poster,
+.wt-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Sideways drags turn the objects; up and down always belongs to the page. */
+.wt-canvas {
+  touch-action: pan-y pinch-zoom;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.wt-poster img {
+  object-fit: cover;
+  transition: opacity 0.5s ease 0.25s;
+}
+.wt[data-table="on"] .wt-canvas {
+  opacity: 1;
+}
+.wt[data-table="on"] .wt-poster img {
+  opacity: 0;
+}
+.wt[data-table="off"] .wt-stage {
+  position: absolute;
+  inset-inline: 0;
+}
+.wt[data-table="off"] .wt-canvas {
+  display: none;
+}
+.wt[data-table="off"] .wt-flow {
+  margin-top: 0;
+}
+.wt-still,
+.table-art {
+  /* The pictures end in the page, not in a hard edge. */
+  -webkit-mask: linear-gradient(to bottom, #000 80%, transparent) , linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask: linear-gradient(to bottom, #000 80%, transparent), linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+  height: auto;
+}
+.wt-still {
+  display: none;
+  width: 100%;
+}
+.wt[data-table="off"] .wt-poster {
+  -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent);
+  mask-image: linear-gradient(to bottom, #000 86%, transparent);
+}
+.wt[data-table="off"] .wt-still {
+  display: block;
+}
+html[data-theme="dark"] :is(.wt-poster img, .wt-still, .table-art) {
+  filter: brightness(0.62) saturate(0.95);
+}
+
+.wt-hero {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.wt-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 80rem;
+  min-height: 112vh;
+  min-height: 112svh;
+  margin-inline: auto;
+  /* Centres the stop so its card rests above the bottom edge of the screen. */
+  padding: 5rem 1rem calc(6svh + 1rem + env(safe-area-inset-bottom));
+}
+.wt-card {
+  position: relative;
+  border-radius: 1.75rem;
+  padding: 1.25rem 1.25rem 1.35rem;
+  background: color-mix(in srgb, var(--color-panel) 94%, transparent);
+  border: 1px solid var(--color-line);
+}
+html[data-theme="dark"] .wt-gain {
+  color: #c4c4cb;
+}
+.wt-title {
+  margin-top: 0.6rem;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.9rem, 8.4vw, 2.6rem);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.wt[data-table="off"] .wt-stop {
+  min-height: 0;
+  padding-block: 2rem;
+}
+
+@media (min-aspect-ratio: 21/20) {
+  .wt-stop {
+    justify-content: center;
+    min-height: 125vh;
+    padding: 5rem max(1.25rem, 3vw);
+  }
+  .wt-card {
+    width: min(27rem, 42%);
+    padding: 0;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .wt-title {
+    font-size: clamp(2rem, 4.6vw, 4.25rem);
+  }
+  .wt[data-table="off"] .wt-stop {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 3rem;
+  }
+  .wt[data-table="off"] .wt-still {
+    width: 54%;
+  }
+}
+/* A phone on its side: everything still fits between the bars. */
+@media (min-aspect-ratio: 21/20) and (max-height: 520px) {
+  .wt-card {
+    width: min(24rem, 46%);
+  }
+  .wt-card {
+    margin-top: 3.25rem;
+  }
+  .wt-gain {
+    display: none;
+  }
+}
+@media (max-height: 640px) and (max-aspect-ratio: 21/20) {
+  .wt-gain {
+    display: none;
+  }
+}
+
+/* Opening words: above the table on tall screens, beside it on wide ones. */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-top: calc(4rem + 4.5svh);
+  padding-bottom: 1.25rem;
+}
+.hero-name {
+  margin-top: 0.9rem;
+  font-weight: 700;
+  font-size: clamp(2.75rem, 14.2vw, 6rem);
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+.hero-pitch {
+  margin-top: 1.1rem;
+  max-width: 34rem;
+  font-size: clamp(1.02rem, 4.3vw, 1.25rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: color-mix(in srgb, var(--color-fg) 82%, transparent);
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.4rem;
+}
+.hero-hint {
+  align-self: center;
+  margin-top: auto;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-fg) 82%, transparent);
+  background: color-mix(in srgb, var(--color-panel) 90%, transparent);
+}
+.wt[data-table="off"] .hero-hint {
+  visibility: hidden;
+}
+@media (min-aspect-ratio: 21/20) {
+  .hero {
+    justify-content: center;
+    padding-block: 5rem 3.5rem;
+  }
+  .hero-name {
+    font-size: clamp(2.5rem, min(8.2vw, 17svh), 8rem);
+    max-width: 6em;
+  }
+  .hero-pitch {
+    max-width: min(31rem, 42vw);
+    font-size: clamp(1rem, 1.45vw, 1.3rem);
+  }
+  .hero-hint {
+    position: absolute;
+    bottom: 1.75rem;
+    margin-left: -0.9rem;
+    align-self: flex-start;
+    background: none;
+  }
+}
+@media (min-aspect-ratio: 21/20) and (max-height: 520px) {
+  .hero {
+    padding-block: 5rem 1.25rem;
+  }
+  .hero h1 {
+    font-size: clamp(2.5rem, 13svh, 3.5rem);
+  }
+  /* The still is framed for taller screens, so it leaves before the live table arrives. */
+  .wt-poster img {
+    transition: opacity 0.25s ease;
+  }
+  .wt-canvas {
+    transition-delay: 0.25s;
+  }
+  .hero-hint {
+    display: none;
   }
 }

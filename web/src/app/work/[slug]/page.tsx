@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { projects, site, testimonials } from "@/content/site";
 import { Reveal } from "@/components/Reveal";
 import { CountUp } from "@/components/motion/CountUp";
-import { SplitReveal } from "@/components/motion/SplitReveal";
 import { ProjectVisual } from "@/components/ProjectVisual";
 
 export function generateStaticParams() {
@@ -20,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/work/[slug]">): P
   return {
     title: project.title,
     description: project.tagline,
-    openGraph: { type: "article", title: `${project.title} — ${site.name}`, description: project.tagline },
+    openGraph: { type: "article", title: `${project.title}, ${site.name}`, description: project.tagline },
   };
 }
 
@@ -47,34 +46,42 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
   return (
     <article className="container-page pt-36 pb-24">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <div data-shape="sphere" data-shape-x="0.5" data-shape-scale="0.7">
+      <div>
         <Reveal>
-          <Link href="/#work" className="font-mono text-xs tracking-widest text-muted uppercase hover:text-fg">
+          <Link href="/#work" className="text-sm text-muted hover:text-fg">
             ← All work
           </Link>
-          <h1 className="mt-8 text-6xl font-bold tracking-[-0.05em] md:text-9xl">
-            <SplitReveal text={project.title} />
-          </h1>
-          <p className="mt-6 max-w-2xl text-xl text-balance text-fg/75 md:text-2xl">{project.tagline}</p>
+          <div className="mt-6 grid items-center gap-4 md:mt-2 md:grid-cols-2 md:gap-8">
+            <div>
+              <p className="inline-flex rounded-full border border-line px-3 py-1 text-sm font-medium text-fg/80">{project.status}</p>
+              <h1 className="mt-5 text-[clamp(2.75rem,11vw,6rem)] leading-[0.95] font-bold tracking-[-0.05em] text-balance md:text-[clamp(3rem,6.4vw,6rem)]">
+                {project.title}
+              </h1>
+              <p className="mt-5 max-w-2xl text-xl text-balance text-fg/80 md:text-2xl">{project.tagline}</p>
+            </div>
+            {/* The project's object from the table on the home page. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/table/${project.object}.webp`} alt="" width={900} height={760} className="table-art -order-1 w-full md:order-none" />
+          </div>
         </Reveal>
 
-        <Reveal delay={0.1} className="glass mt-12 grid gap-6 rounded-3xl p-6 sm:grid-cols-3 md:p-8">
+        <Reveal className="border border-line bg-panel mt-8 grid gap-6 rounded-3xl p-6 sm:grid-cols-3 md:p-8">
           <div>
-            <p className="font-mono text-xs tracking-widest text-muted uppercase">Role</p>
+            <p className="text-sm text-muted">Role</p>
             <p className="mt-2">{project.role}</p>
           </div>
           <div>
-            <p className="font-mono text-xs tracking-widest text-muted uppercase">Year</p>
+            <p className="text-sm text-muted">Year</p>
             <p className="mt-2">{project.year}</p>
           </div>
           <div>
-            <p className="font-mono text-xs tracking-widest text-muted uppercase">Stack</p>
+            <p className="text-sm text-muted">Stack</p>
             <p className="mt-2">{project.stack.join(", ")}</p>
           </div>
         </Reveal>
       </div>
 
-      <div data-shape="knot" data-shape-x="-0.55" data-shape-scale="0.7" className="mt-24 grid gap-16 md:grid-cols-12">
+      <div className="mt-24 grid gap-16 md:grid-cols-12">
         {(project.image || project.live) && (
           // Stays in view beside the story while you read it.
           <div className="md:col-span-4 md:col-start-1">
@@ -87,11 +94,11 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
         )}
         <div className="space-y-16 md:col-span-7 md:col-start-6">
           <Reveal>
-            <h2 className="font-mono text-xs tracking-widest text-accent uppercase">The problem</h2>
+            <h2 className="text-lg font-semibold text-accent">The problem</h2>
             <p className="mt-4 text-2xl leading-snug text-fg/90">{project.problem}</p>
           </Reveal>
           <Reveal>
-            <h2 className="font-mono text-xs tracking-widest text-accent uppercase">Approach</h2>
+            <h2 className="text-lg font-semibold text-accent">Approach</h2>
             <ol className="mt-4 space-y-4 text-lg text-fg/80">
               {project.approach.map((step, i) => (
                 <li key={step} className="flex gap-4">
@@ -102,10 +109,10 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
             </ol>
           </Reveal>
           <Reveal>
-            <h2 className="font-mono text-xs tracking-widest text-accent uppercase">Key decisions</h2>
+            <h2 className="text-lg font-semibold text-accent">Key decisions</h2>
             <div className="mt-4 space-y-4">
               {project.decisions.map((d) => (
-                <div key={d.title} className="glass rounded-3xl p-6">
+                <div key={d.title} className="border border-line bg-panel rounded-3xl p-6">
                   <h3 className="text-lg font-semibold">{d.title}</h3>
                   <p className="mt-2 text-fg/70">{d.body}</p>
                 </div>
@@ -115,9 +122,9 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
         </div>
       </div>
 
-      <div data-shape="galaxy" data-shape-scale="1" className="mt-24">
+      <div className="mt-24">
         <Reveal>
-          <h2 className="font-mono text-xs tracking-widest text-accent uppercase">Outcome</h2>
+          <h2 className="text-lg font-semibold text-accent">Outcome</h2>
           <p className="mt-4 max-w-3xl text-3xl leading-tight font-semibold tracking-tight text-balance md:text-4xl">
             {project.outcome}
           </p>
@@ -129,7 +136,6 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
                   href={l.href}
                   target="_blank"
                   rel="noreferrer"
-                  data-cursor="Open"
                   className="group inline-flex h-12 items-center gap-2 rounded-full bg-fg px-6 text-sm font-medium text-canvas transition-colors duration-300 hover:bg-accent"
                 >
                   {l.label}
@@ -143,7 +149,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
         </Reveal>
         {quote && (
           <Reveal className="mt-12">
-            <figure className="glass relative overflow-hidden rounded-3xl p-8 md:p-10">
+            <figure className="border border-line bg-panel relative overflow-hidden rounded-3xl p-8 md:p-10">
               <span aria-hidden className="pointer-events-none absolute top-6 left-6 font-display text-[7rem] leading-[0.75] text-accent/25 select-none">
                 “
               </span>
@@ -160,7 +166,7 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
         <ul className="mt-12 grid gap-5 sm:grid-cols-3">
           {project.metrics.map((m, i) => (
             <li key={m.label}>
-              <Reveal delay={i * 0.06} className="glass h-full rounded-3xl p-6">
+              <Reveal delay={i * 0.06} className="border border-line bg-panel h-full rounded-3xl p-6">
                 <CountUp value={m.value} className="block font-display text-5xl font-bold text-accent" />
                 <p className="mt-2 text-fg/70">{m.label}</p>
               </Reveal>
@@ -170,11 +176,10 @@ export default async function CaseStudy({ params }: PageProps<"/work/[slug]">) {
 
         <Link
           href={`/work/${next.slug}`}
-          data-cursor="Next"
           className="group mt-24 flex items-end justify-between gap-6 border-t border-line pt-10"
         >
           <span>
-            <span className="font-mono text-xs tracking-widest text-muted uppercase">Next project</span>
+            <span className="text-sm text-muted">Next project</span>
             <span className="mt-3 block text-4xl font-semibold tracking-tight transition-colors group-hover:text-accent md:text-6xl">
               {next.title}
             </span>

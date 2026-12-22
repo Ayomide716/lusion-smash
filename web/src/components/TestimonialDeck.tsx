@@ -59,7 +59,6 @@ export function TestimonialDeck({ items }: { items: Testimonial[] }) {
     }
   };
 
-  const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
     <div
@@ -70,29 +69,8 @@ export function TestimonialDeck({ items }: { items: Testimonial[] }) {
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setFocused(false)}
       className="glass relative isolate grid gap-10 overflow-hidden rounded-3xl p-6 md:grid-cols-12 md:gap-12 md:p-12"
     >
-      {/* Giant outlined index behind the quote. */}
-      <motion.span
-        key={`n-${index}`}
-        aria-hidden
-        initial={reduce ? false : { opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-        className="pointer-events-none absolute -right-4 -bottom-10 -z-10 font-display text-[11rem] leading-none font-bold tracking-[-0.06em] text-transparent select-none [-webkit-text-stroke:1px_rgb(219_39_119/0.18)] md:text-[16rem]"
-      >
-        {pad(index + 1)}
-      </motion.span>
-
       <div className="md:col-span-8">
-        <div className="flex items-start justify-between">
-          <span aria-hidden className="font-display text-[6rem] leading-[0.6] text-accent/30 md:text-[8rem]">
-            “
-          </span>
-          <span className="font-mono text-xs tracking-widest text-muted">
-            {pad(index + 1)} / {pad(items.length)}
-          </span>
-        </div>
-
-        <div id="testimonial-panel" role="tabpanel" aria-labelledby={`testimonial-tab-${index}`} className="mt-8 grid">
+        <div id="testimonial-panel" role="tabpanel" aria-labelledby={`testimonial-tab-${index}`} className="grid">
           {items.map((t, i) => (
             <figure
               key={t.name}
@@ -105,9 +83,9 @@ export function TestimonialDeck({ items }: { items: Testimonial[] }) {
                       <motion.span
                         key={`${index}-${w}`}
                         className="inline-block whitespace-pre"
-                        initial={{ opacity: 0, y: 14, filter: "blur(8px)" }}
-                        animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                        transition={{ duration: 0.6, delay: w * 0.022, ease: [0.16, 1, 0.3, 1] }}
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.6, delay: w * 0.012, ease: [0.16, 1, 0.3, 1] }}
                       >
                         {word}{" "}
                       </motion.span>
@@ -121,7 +99,6 @@ export function TestimonialDeck({ items }: { items: Testimonial[] }) {
                   <Link
                     href={`/work/${t.project}`}
                     tabIndex={i === index ? undefined : -1}
-                    data-cursor="View"
                     className="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
                   >
                     {t.context}
@@ -132,7 +109,6 @@ export function TestimonialDeck({ items }: { items: Testimonial[] }) {
                     target="_blank"
                     rel="noreferrer"
                     tabIndex={i === index ? undefined : -1}
-                    data-cursor="Open"
                     className="text-accent underline decoration-accent/30 underline-offset-4 hover:decoration-accent"
                   >
                     {t.context} <span aria-hidden>↗</span>
@@ -168,10 +144,9 @@ export function TestimonialDeck({ items }: { items: Testimonial[] }) {
               aria-selected={on}
               aria-controls="testimonial-panel"
               tabIndex={on ? 0 : -1}
-              data-particles={t.name.toUpperCase()}
               onClick={() => select(i)}
               className={`group relative shrink-0 snap-start overflow-hidden rounded-2xl px-4 py-3 text-left transition-colors duration-300 md:w-full ${
-                on ? "bg-accent-soft/70 text-fg" : "text-fg/45 hover:bg-fg/5 hover:text-fg"
+                on ? "bg-accent-soft/70 text-fg" : "text-muted hover:bg-fg/5 hover:text-fg"
               }`}
             >
               <span
@@ -179,10 +154,9 @@ export function TestimonialDeck({ items }: { items: Testimonial[] }) {
                 className={`absolute top-3 bottom-3 left-0 w-0.5 origin-center rounded-full bg-accent transition-transform duration-500 ease-out-expo ${on ? "scale-y-100" : "scale-y-0"}`}
               />
               <span className="flex items-baseline gap-3">
-                <span className={`font-mono text-[11px] ${on ? "text-accent" : "text-muted"}`}>{pad(i + 1)}</span>
                 <span className="font-display text-base font-semibold tracking-tight md:text-lg">{t.name}</span>
               </span>
-              <span className="mt-0.5 block pl-8 text-xs text-muted">{t.context}</span>
+              <span className="mt-0.5 block text-xs text-muted">{t.context}</span>
               {/* Progress: fills over the quote's time on screen, then moves on. */}
               <span aria-hidden className="absolute inset-x-4 bottom-1.5 h-px overflow-hidden bg-line">
                 {on && (

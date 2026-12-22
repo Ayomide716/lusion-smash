@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ServiceStatus } from "@/components/ServiceStatus";
 import { LiveStats } from "@/components/LiveStats";
 import { Reveal } from "@/components/Reveal";
+import { ParticleBackdrop } from "@/components/scene/ParticleBackdrop";
 
 export const metadata: Metadata = {
   title: "How this site works",
@@ -11,6 +12,12 @@ export const metadata: Metadata = {
 type Layer = { lang: string; status: "Live" | "mood" | "presence"; role: string; body: string };
 
 const layers: Layer[] = [
+  {
+    lang: "Blender → three.js",
+    status: "Live",
+    role: "The work table",
+    body: "The seven objects on the home page are modelled in Python with Blender, which also bakes their soft contact shadows. All of them, about 105,000 triangles, travel as one 320 KB file. A palette replaces textures, so one material draws nearly everything, and the light follows the theme: a window by day, a lamp by night.",
+  },
   {
     lang: "TSL → GLSL / WGSL",
     status: "Live",
@@ -57,13 +64,14 @@ const layers: Layer[] = [
     lang: "Go",
     status: "presence",
     role: "Realtime presence",
-    body: "A WebSocket hub that shares anonymous cursor positions between people here at the same time: theirs appear as faint rings that stir the fluid and ripple the particles, with a live count in the nav. Nothing else is sent (no names, no IPs), connections are rate-limited and capped, and only this site's origins may connect.",
+    body: "A WebSocket hub that shares anonymous cursor positions between people here at the same time: theirs appear as faint rings that stir the fluid and ripple the particles. Nothing else is sent (no names, no IPs), connections are rate-limited and capped, and only this site's origins may connect.",
   },
 ];
 
 export default function HowItWorks() {
   return (
     <div className="container-page pt-36 pb-24">
+      <ParticleBackdrop />
       <section data-shape="galaxy" data-shape-x="0.45" data-shape-scale="0.9">
         <Reveal>
           <p className="font-mono text-xs tracking-widest text-accent uppercase">How this site works</p>
@@ -72,7 +80,7 @@ export default function HowItWorks() {
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-fg/70">
             Each layer uses the language best suited to its job, and covers the weaknesses of the others. These numbers
-            are live from the particle field behind this page. Move your cursor to stir the fluid.
+            are live from the particle field behind this page, which used to fill the whole site. Move your cursor to stir the fluid.
           </p>
         </Reveal>
         <Reveal delay={0.1} className="mt-10 max-w-5xl">

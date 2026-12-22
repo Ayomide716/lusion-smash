@@ -18,7 +18,9 @@ export function WhatsAppFloat() {
     let atContact = false;
     const update = () => setShow(pastHero && !atContact);
     const onScroll = () => {
-      pastHero = window.scrollY > window.innerHeight * 0.6;
+      // Never over the work table, where the project cards sit at the bottom of the screen.
+      const table = document.getElementById("table");
+      pastHero = table ? table.getBoundingClientRect().bottom < window.innerHeight * 0.4 : window.scrollY > window.innerHeight * 0.6;
       update();
     };
     const contact = document.getElementById("contact");
@@ -44,7 +46,7 @@ export function WhatsAppFloat() {
       rel="noreferrer"
       aria-hidden={!show}
       tabIndex={show ? undefined : -1}
-      className={`fixed right-4 bottom-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-accent pr-5 pl-4 text-sm font-medium text-on-accent shadow-[0_18px_40px_-14px_rgb(219_39_119/0.8)] transition-[translate,opacity] duration-500 ease-out-expo md:hidden print:hidden ${
+      className={`fixed right-4 bottom-4 z-40 inline-flex size-13 items-center justify-center rounded-full bg-accent text-on-accent transition-[translate,opacity] duration-500 ease-out-expo md:hidden print:hidden ${
         show ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-24 opacity-0"
       }`}
     >
@@ -54,7 +56,7 @@ export function WhatsAppFloat() {
           <span aria-label="Online now" className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-400 ring-2 ring-accent" />
         )}
       </span>
-      Chat on WhatsApp
+      <span className="sr-only">Chat on WhatsApp</span>
     </a>
   );
 }

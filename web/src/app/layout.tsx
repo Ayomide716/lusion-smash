@@ -2,10 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Space_Grotesk } from "next/font/google";
 import { Nav } from "@/components/Nav";
 import { Footer } from "@/components/Footer";
-import { SceneRoot } from "@/components/scene/SceneRoot";
+import { Ambient } from "@/components/Ambient";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { Intro, introInitScript } from "@/components/Intro";
-import { Cursor } from "@/components/motion/Cursor";
 import { WhatsAppFloat } from "@/components/WhatsAppFloat";
 import { Analytics } from "@vercel/analytics/next";
 import { services, site } from "@/content/site";
@@ -19,13 +17,13 @@ const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], displa
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
-  title: { default: `${site.name} — ${site.role}`, template: `%s — ${site.name}` },
+  title: { default: `${site.name}, ${site.role}`, template: `%s, ${site.name}` },
   description: site.pitch,
   authors: [{ name: site.name }],
   openGraph: {
     type: "website",
     siteName: site.name,
-    title: `${site.name} — ${site.role}`,
+    title: `${site.name}, ${site.role}`,
     description: site.pitch,
   },
   twitter: { card: "summary_large_image" },
@@ -55,7 +53,7 @@ const jsonLd = {
     {
       "@type": "ProfessionalService",
       "@id": `${site.url}/#service`,
-      name: `${site.name} — Freelance Full-stack Development`,
+      name: `${site.name}, freelance web and app development`,
       url: site.url,
       founder: { "@id": `${site.url}/#person` },
       areaServed: "Worldwide",
@@ -84,7 +82,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {/* Apply a saved theme before first paint (no flash of the wrong theme). */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <script dangerouslySetInnerHTML={{ __html: introInitScript }} />
       </head>
       <body className="min-h-dvh">
         <a
@@ -94,20 +91,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           Skip to content
         </a>
         <noscript>
-          <style>{`[data-reveal]{opacity:1!important;transform:none!important}.intro-curtain{display:none}`}</style>
+          <style>{`[data-reveal]{transform:none!important}`}</style>
         </noscript>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
-        <Intro />
-        <SceneRoot />
+        <Ambient />
         <SmoothScroll />
         <Nav />
         <main id="main">{children}</main>
         <Footer />
         <WhatsAppFloat />
-        <Cursor />
         {/* Vercel serves the analytics script; elsewhere it would 404. */}
         {process.env.NEXT_PUBLIC_VERCEL_ENV && <Analytics />}
       </body>

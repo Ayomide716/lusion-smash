@@ -24,7 +24,7 @@ export function CopyEmail() {
 
   return (
     <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-      <a href={`mailto:${site.email}`} data-cursor="Email" className="break-all underline decoration-current/40 underline-offset-4 hover:decoration-current">
+      <a href={`mailto:${site.email}`} className="break-all underline decoration-current/40 underline-offset-4 hover:decoration-current">
         {site.email}
       </a>
       <button

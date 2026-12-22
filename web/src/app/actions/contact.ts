@@ -43,14 +43,15 @@ export async function sendMessage(_prev: ContactState, form: FormData): Promise<
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (rateLimited(ip)) {
-    return { status: "error", message: "Too many messages — please try again in a few minutes." };
+    return { status: "error", message: "Too many messages. Please try again in a few minutes." };
   }
 
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.CONTACT_TO_EMAIL ?? site.email;
   if (!apiKey) {
-    console.info("[contact] RESEND_API_KEY not set; message logged instead of sent", { name, email });
-    return { status: "success" };
+    // Never claim a message was sent when it can't be, e.g. on preview builds.
+    console.warn("[contact] RESEND_API_KEY not set; message not sent");
+    return { status: "error", message: `The form can't send from this version of the site. Please email me at ${site.email} or use WhatsApp.` };
   }
 
   const res = await fetch("https://api.resend.com/emails", {

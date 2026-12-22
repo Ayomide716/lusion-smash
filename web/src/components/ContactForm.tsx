@@ -36,7 +36,7 @@ function Sent() {
       </motion.span>
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}>
         <h3 className="mt-6 text-2xl font-semibold">Message sent.</h3>
-        <p className="mt-2 text-fg/70">Thanks for reaching out — I&apos;ll reply within two working days.</p>
+        <p className="mt-2 text-fg/70">Thanks for reaching out. I&apos;ll reply within two working days.</p>
       </motion.div>
     </div>
   );
