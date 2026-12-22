@@ -100,11 +100,13 @@ void main(){
   // a second light grazes the wall behind the object
   vec2 w=vec2(vP.x-uSlot-.35,vP.y-uWall+max(vP.z+2.4,0.)*.5); c+=alb*uBack*exp(-dot(w*w,vec2(.16,.3)))*(1.-flatness*.75);
   float nv=max(dot(N,V),0.); float F=(.035+.8*pow(1.-nv,4.))*uGloss*flatness;
-  vec2 uv=gl_FragCoord.xy/uView.xy; vec4 r=textureLod(uRefl,uv,max(0.,2.4+uView.z)); float hgt=clamp(r.a,0.,2.); float ld=clamp(.9+uView.z+hgt*4.2,0.,6.); vec2 e=exp2(ld)*.55/vec2(textureSize(uRefl,0));
+  vec3 back=film(c);
+  // The wall reflects nothing, so it skips the reading.
+  if(F>.002){ vec2 uv=gl_FragCoord.xy/uView.xy; vec4 r=textureLod(uRefl,uv,max(0.,2.4+uView.z)); float hgt=clamp(r.a,0.,2.); float ld=clamp(.9+uView.z+hgt*4.2,0.,6.); vec2 e=exp2(ld)*.55/vec2(textureSize(uRefl,0));
   vec3 rc=(textureLod(uRefl,uv+e*vec2(1.,.4),ld).rgb+textureLod(uRefl,uv+e*vec2(-.4,1.),ld).rgb+textureLod(uRefl,uv+e*vec2(-1.,-.4),ld).rgb+textureLod(uRefl,uv+e*vec2(.4,-1.),ld).rgb)*.25;
   // Lacquer, not glass: what stands close to the table shows in it, what is higher up is lost.
   F*=1.-.93*smoothstep(.12,.9,hgt);
-  vec3 back=film(c); back=mix(back,back+rc*(1.-back),clamp(F,0.,1.));
+  back=mix(back,back+rc*(1.-back),clamp(F,0.,1.)); }
   o=vec4(back+(ign(gl_FragCoord.xy+fract(uTime)*61.)-.5)*.013,1.);
 }`;
 

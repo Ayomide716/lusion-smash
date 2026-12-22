@@ -151,6 +151,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
     if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 6);
     b.close();
     dirty = true;
+    if (held && !held.endsWith(":read")) wake();
   };
   const pages: Record<string, WebGLTexture> = { lamp: tex([255, 255, 255, 255]), journal: tex([255, 255, 255, 255]) };
   const contact = tex([255, 255, 255, 255]);
@@ -196,7 +197,9 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
 
   // --- State -----------------------------------------------------------------------------
   const items: Item[] = [];
-  let ready = false, gone = false, frame = 0, last = 0, time = 2, dirty = true, idle = 0;
+  let ready = false, gone = false, frame = 0, last = 0, time = 2, dirty = true, idle = 0, lag = 0, dirtyLight = true;
+  /** The place whose picture is being held, while nothing is drawn. */
+  let held = "", rest = 0;
   let gap = SPACE.tall;
   let w = 1, h = 1, dpr = 1, maxDpr = Math.min(window.devicePixelRatio || 1, opts.coarse ? 1.75 : 2);
   const full = maxDpr;
@@ -218,6 +221,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
     });
     items.push({ name, slot: OBJECTS.indexOf(name), meshes: upload(m), mat, matB, awake: 0, vel: 0, spin: 0, spinVel: 0, held: false, burst: -1 });
     dirty = true;
+    if (held && !held.endsWith(":read")) wake();
   };
 
   // --- From a place on the page to a camera and lights -----------------------------------
@@ -373,19 +377,27 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
     const P = project(FOV, A, 1, 60, kx, ky, s.sx, s.sy);
     const V = lookAt(s.eye, s.look);
     const VP = mul(P, V);
-    const list = seen(s);
+    // Once the camera has risen to the bare wall, nothing on the table can show: leave it all out.
+    const high = (px: number, py: number, pz: number) => { const cw = VP[3] * px + VP[7] * py + VP[11] * pz + VP[15]; return cw > 0 && (VP[1] * px + VP[5] * py + VP[9] * pz + VP[13]) / cw < -1.03; };
+    const bare = high(s.look[0], 1.75, -2.5) && high(s.look[0], 1.8, 0) && high(s.look[0], 1.8, 1.2);
+    const list = bare ? [] : seen(s);
     list.forEach((it) => it.meshes.forEach((m) => partPose(it, m, it.slot * gap)));
+    // While nothing but small idle movement goes on, soft shadows and reflections can lag a frame or two.
+    const fresh = photo || dirtyLight || idle < 20 || ++lag % 3 === 0;
+    dirtyLight = false;
 
     // shadow
     const up = Math.abs(norm(sub(s.to, s.from))[1]) > 0.97;
     const LV = up ? lookAt([s.from[0], s.from[1], s.from[2]], [s.to[0], s.to[1], s.to[2] - 0.02]) : lookAt(s.from, s.to);
     const SM = mul(project(Math.min(120, s.cone[0] * 2 + 4), 1, 0.6, 12, 1, 1), LV);
+    let u: Prog["u"];
+    if (fresh && !bare) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFb);
     gl.viewport(0, 0, SH, SH);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3);
-    let u = pass(pr.depth);
+    u = pass(pr.depth);
     gl.uniformMatrix4fv(u.uVP, false, SM);
     if (u.uGrow) gl.uniform4f(u.uGrow, 1, 1, 1, 1);
     for (const it of list) if (Math.abs(it.slot * gap - s.x) < gap * 0.8) for (const m of it.meshes) {
@@ -394,6 +406,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
       for (const [kind, at, n] of m.groups) if (kind !== 2) gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_SHORT, at * 2);
     }
     gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
 
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, depth); gl.bindSampler(0, sCmp);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, depth); gl.bindSampler(1, sRaw);
@@ -403,6 +416,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
     const cw = canvas.width, ch = canvas.height;
     const ww = Math.max(2, cw >> 1), hh = Math.max(2, ch >> 1);
     if (ww !== rw || hh !== rh) reflSize(ww, hh);
+    if (fresh && !bare) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, reflFb);
     gl.viewport(0, 0, rw, rh);
     gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -412,6 +426,8 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
     gl.uniformMatrix4fv(u.uVP, false, mul(VP, F));
     drawItems(u, list.filter((i) => Math.abs(i.slot * gap - s.look[0]) < gap * 0.9), false);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, reflTex); gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, reflTex);
 
     // the room
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -428,11 +444,13 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
     gl.drawElements(gl.TRIANGLES, sheet.n, gl.UNSIGNED_SHORT, 0);
 
     // the objects
+    if (!bare) {
     u = pass(pr.obj);
     bindShared(u, s, s.eye, SM, 0);
     gl.uniform1i(u.uPage, 2); gl.uniform4f(u.uGrow, 1, 1, 1, 1); gl.uniform1f(u.uGlass, 0);
     gl.uniformMatrix4fv(u.uVP, false, VP);
     drawItems(u, list, false);
+    }
     gl.enable(gl.BLEND); gl.depthMask(false);
     if (list.some((i) => i.name === "cake")) {
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -454,8 +472,8 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
     };
     const on = mix(1, lamp, s.on);
     gl.blendFunc(gl.ONE, gl.ONE);
-    if (s.halo > 0.02) pts(3, s.glowAt, s.halo * 1.5, s.glow.map((v) => v * 0.34 * on * s.dim) as V3, 4);
-    pts(1, [s.x, 0, 0], 0.5 * s.dim * on, s.key.map((v) => v * 0.55) as V3, 60);
+    if (s.halo > 0.02 && !bare) pts(3, s.glowAt, s.halo * 1.5, s.glow.map((v) => v * 0.34 * on * s.dim) as V3, 4);
+    if (!bare) pts(1, [s.x, 0, 0], 0.5 * s.dim * on, s.key.map((v) => v * 0.55) as V3, 60);
     const em = items.find((i) => i.name === "ember");
     if (em && list.includes(em)) pts(0, [em.slot * gap, 0.45, 0], 0.25 + 0.75 * em.awake, [1, 0.4, 0.1], 90);
     const pa = items.find((i) => i.name === "party");
@@ -516,32 +534,55 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
     active = (t < 0.5 ? where.a : where.b).split(":")[0] as ObjectName;
     return !!from || where.t !== target.t;
   }
+  /** The place we stand still at, or nothing while travelling. */
+  const at = (x: Where) => { const t = (x.t - 0.16) / 0.68; return x.a === x.b || t <= 0 ? x.a : t >= 1 ? x.b : ""; };
   function tick(now: number) {
     frame = 0;
     if (gone || document.hidden) return;
     const ms = last ? now - last : 16;
     // Nothing is happening but a flicker: half speed is plenty.
-    if (idle > 90 && ms < 30) { frame = requestAnimationFrame(tick); return; }
+    if (idle > 20 && ms < 30) { frame = requestAnimationFrame(tick); return; }
     const dt = Math.min(0.05, ms / 1000);
     last = now;
     time += dt;
     const going = settle(dt);
     const moving = animate(dt);
     idle = going || moving || dirty ? 0 : idle + 1;
+    rest = idle ? rest + dt : 0;
+    if (dirty) dirtyLight = true;
     dirty = false;
     render();
-    if (idle < 90) govern(ms);
+    // Hold the picture and stop drawing: straight away behind text, where the wall is bare,
+    // and after a while beside an object that nobody touches. Embers never quite stop.
+    const here = at(where);
+    if (!going && Math.abs(lamp - lampGoal) < 0.002 && (here.endsWith(":read") || (rest > 20 && !here.startsWith("ember")))) { held = here; return; }
+    if (idle < 20) govern(ms);
     frame = requestAnimationFrame(tick);
   }
-  const wake = () => { if (!frame && !gone && ready && !photo) { last = 0; frame = requestAnimationFrame(tick); } };
+  const wake = () => { held = ""; rest = 0; if (!frame && !gone && ready && !photo) { last = 0; frame = requestAnimationFrame(tick); } };
+  const box = canvas.parentElement!;
+  let later = 0;
   function size() {
-    const r = canvas.getBoundingClientRect();
+    const r = box.getBoundingClientRect();
     if (!r.width || !r.height) return;
     w = r.width; h = r.height; dpr = maxDpr;
     gap = w / h >= 1 ? SPACE.wide : SPACE.tall;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-    if (ready && !photo) { settle(0); render(); }
+    // The canvas keeps its own height, so a page that shrinks for a keyboard only covers it.
+    canvas.style.height = `${h}px`;
+    dirtyLight = true;
+    if (ready && !photo) { settle(0); render(); if (!held) wake(); }
   }
+  /** A new width counts at once. A new height is usually a keyboard or an address bar: never while typing, and only once it stops. */
+  function resized() {
+    const r = box.getBoundingClientRect();
+    if (!ready || Math.abs(r.width - w) > 1) return size();
+    if (Math.abs(r.height - h) < 1) return;
+    clearTimeout(later);
+    if (opts.coarse && document.activeElement?.matches("input, textarea")) return;
+    later = window.setTimeout(settleSize, 220);
+  }
+  const settleSize = () => { if (!gone) size(); };
 
   // --- Hands: a sideways drag turns the object, up and down still scrolls the page ---------
   const pick = (ev: PointerEvent) => {
@@ -559,6 +600,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
   const down = (ev: PointerEvent) => {
     const it = ready ? pick(ev) : undefined;
     if (!it) return;
+    wake();
     drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, px: ev.clientX, moved: false, it, t: performance.now() };
     if (ev.pointerType === "mouse") canvas.setPointerCapture(ev.pointerId);
   };
@@ -586,8 +628,9 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
   canvas.addEventListener("pointercancel", up);
   const lost = (e: Event) => { e.preventDefault(); opts.onFail("lost"); };
   canvas.addEventListener("webglcontextlost", lost);
-  const ro = new ResizeObserver(() => size());
-  ro.observe(canvas);
+  const ro = new ResizeObserver(resized);
+  ro.observe(box);
+  document.addEventListener("focusout", resized);
   document.addEventListener("visibilitychange", wake);
 
   // --- Start: the first object only, then the neighbours while you look at it --------------
@@ -629,10 +672,14 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
         fromT = 0;
         where = { ...next };
       }
+      // Reading on, with the same picture behind: nothing to draw.
+      if (held && !jump && at(next) === held) { where = target = next; return; }
+      if (!jump && same(next, target) && next.t === target.t) return;
       target = next;
       idle = 0;
+      wake();
     },
-    lampOn(v) { lampGoal = v ? 1 : 0; cordV = 2.2; if (v) draw = 0; idle = 0; },
+    lampOn(v) { lampGoal = v ? 1 : 0; cordV = 2.2; if (v) draw = 0; idle = 0; wake(); },
     size,
     still(next, awake, confetti = true) {
       photo = true; from = null; fromT = 1; where = target = next; time = 2; lamp = lampGoal; draw = 1;
@@ -646,6 +693,8 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: ObjectName
       stop.abort();
       cancelAnimationFrame(frame);
       ro.disconnect();
+      clearTimeout(later);
+      document.removeEventListener("focusout", resized);
       document.removeEventListener("visibilitychange", wake);
       canvas.removeEventListener("webglcontextlost", lost);
       if (free) gl.getExtension("WEBGL_lose_context")?.loseContext();
