@@ -1,7 +1,7 @@
-import sys; sys.path.insert(0,'.'); from lib import *; import models, time
+import sys; sys.path.insert(0,'.'); from lib import *; import models, models2, time
 bpy.ops.wm.read_factory_settings(use_empty=True)
-names=['stall','ember','cake','journal','party','plant','books']
-G={n:getattr(models,n)() for n in names}
+names=['stall','ember','cake','journal','party','plant','books','lamp','phone']
+G={n:(getattr(models,n,None) or getattr(models2,n))() for n in names}
 bpy.context.view_layer.update()
 # apply modifiers, then join meshes by (animated group, material) handled in export
 dg=bpy.context.evaluated_depsgraph_get()

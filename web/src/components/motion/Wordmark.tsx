@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
 /** A letter as a physics body: centre position, velocity and spin, in px relative to the line. */
@@ -207,8 +206,7 @@ class LetterPile {
 }
 
 /**
- * Giant name that rises letter by letter when the footer scrolls into view.
- * Tap or grab a letter and the name breaks into physical letters: they tumble,
+ * My name, as wide as the page. Tap or grab a letter and the name breaks into physical letters: they tumble,
  * pile up, knock each other about, and can be flicked or thrown.
  */
 export function Wordmark({ text }: { text: string }) {
@@ -239,59 +237,39 @@ export function Wordmark({ text }: { text: string }) {
     setBroken(false);
   };
 
-  // The line (not each letter) watches the viewport: letters start fully below
-  // the mask, where they'd never count as "in view" themselves. Bottom padding
-  // keeps the g and y descenders inside the mask. Once broken, the mask opens
-  // so letters can be thrown above the line.
   return (
-    <div className="relative">
-      <motion.p
+    <div className="wordmark-box">
+      <p
         ref={lineRef}
-        className={`flex pb-[0.16em] font-display text-[9vw] leading-[0.85] font-bold tracking-[-0.06em] whitespace-nowrap select-none ${broken ? "overflow-visible" : "overflow-hidden"}`}
-        initial={reduce ? false : "hidden"}
-        whileInView="shown"
-        viewport={{ once: true, margin: "0px 0px -5% 0px" }}
+        className={`wordmark ${broken ? "broken" : ""}`}
         onPointerDown={onPointerDown}
         onPointerMove={(e) => pile.current?.move(e)}
         onPointerUp={() => pile.current?.release()}
         onPointerCancel={() => pile.current?.release()}
       >
         <span className="sr-only">{text}</span>
-        {[...text].map((ch, i) => (
-          <motion.span
-            key={i}
-            aria-hidden
-            data-reveal
-            className={ch === " " ? "w-[0.25em]" : "inline-block"}
-            variants={{ hidden: { y: "125%" }, shown: { y: "0%" } }}
-            transition={reduce ? { duration: 0 } : { duration: 1, delay: i * 0.035, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {ch === " " ? (
-              " "
-            ) : (
-              <span
-                ref={(el) => {
-                  letters.current[i] = el;
-                }}
-                data-letter={i}
-                className={`inline-block will-change-transform ${reduce ? "" : broken ? "cursor-grab touch-none active:cursor-grabbing" : "cursor-pointer"}`}
-              >
-                {ch}
-              </span>
-            )}
-          </motion.span>
-        ))}
-      </motion.p>
-      {!reduce && (
-        <p className="absolute -top-7 right-0 font-mono text-[11px] tracking-widest text-muted uppercase">
-          {broken ? (
-            <button type="button" onClick={rebuild} className="uppercase underline decoration-accent/50 underline-offset-4 hover:text-fg">
-              Rebuild my name ↺
-            </button>
+        {[...text].map((ch, i) =>
+          ch === " " ? (
+            <span key={i} aria-hidden className="gap" />
           ) : (
-            <span aria-hidden>Tap a letter ✦</span>
-          )}
-        </p>
+            <span
+              key={i}
+              aria-hidden
+              ref={(el) => {
+                letters.current[i] = el;
+              }}
+              data-letter={i}
+              className="letter"
+            >
+              {ch}
+            </span>
+          ),
+        )}
+      </p>
+      {!reduce && broken && (
+        <button type="button" onClick={rebuild} className="link link-quiet rebuild">
+          Put my name back
+        </button>
       )}
     </div>
   );

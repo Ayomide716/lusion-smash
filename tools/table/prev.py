@@ -2,7 +2,7 @@ import sys; sys.path.insert(0,'.'); from lib import *; import time
 bpy.ops.wm.open_mainfile(filepath='out/objs.blend'); S=bpy.context.scene
 names=(sys.argv[1].split(',') if len(sys.argv)>1 else ['stall','ember','cake','journal','party','plant','books'])
 W=int(sys.argv[2]) if len(sys.argv)>2 else 640
-all_=['stall','ember','cake','journal','party','plant','books']
+all_=['stall','ember','cake','journal','party','plant','books','lamp','phone']
 S.render.engine='CYCLES'; S.cycles.samples=40; S.cycles.use_denoising=True; S.cycles.device='CPU'
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.9,.93,1,1); w.node_tree.nodes['Background'].inputs[1].default_value=.55
 l=bpy.data.lights.new('k','AREA'); l.energy=420; l.size=2.2; l.color=(1,.94,.86); lo=bpy.data.objects.new('k',l); lo.location=(-3.2,-1.6,4.2); lo.rotation_euler=(Vector((0,0,.4))-lo.location).to_track_quat('-Z','Y').to_euler(); S.collection.objects.link(lo)

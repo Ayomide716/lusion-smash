@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Space_Grotesk } from "next/font/google";
-import { Nav } from "@/components/Nav";
-import { Footer } from "@/components/Footer";
-import { Ambient } from "@/components/Ambient";
-import { SmoothScroll } from "@/components/SmoothScroll";
-import { WhatsAppFloat } from "@/components/WhatsAppFloat";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { World } from "@/world/World";
 import { services, site } from "@/content/site";
-import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
-// ui-ux-pro-max "Minimalist Portfolio" pairing. next/font self-hosts both and
-// generates size-adjusted fallbacks, so text doesn't jump when they load.
-const spaceGrotesk = Space_Grotesk({ variable: "--font-space-grotesk", subsets: ["latin"], display: "swap" });
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], display: "swap" });
+const sans = localFont({
+  src: "../fonts/mona-sans.woff2",
+  variable: "--font-sans-face",
+  weight: "400 600",
+  display: "swap",
+  declarations: [{ prop: "font-stretch", value: "100% 108%" }],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -29,10 +29,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = {
-  themeColor: "#ffffff",
-  colorScheme: "light",
-};
+export const viewport: Viewport = { themeColor: "#2b0906", colorScheme: "dark", viewportFit: "cover" };
 
 // Structured data so search engines can show the name, role and services properly.
 const jsonLd = {
@@ -73,36 +70,19 @@ const jsonLd = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      data-theme="light"
-      suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${archivo.variable} antialiased`}
-    >
-      <head>
-        {/* Apply a saved theme before first paint (no flash of the wrong theme). */}
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-      </head>
-      <body className="min-h-dvh">
-        <a
-          href="#main"
-          className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-full bg-accent px-4 py-2 text-sm font-medium text-on-accent focus:translate-y-0"
-        >
+    <html lang="en" data-world="wait" suppressHydrationWarning className={sans.variable}>
+      <body>
+        <a href="#main" className="skip">
           Skip to content
         </a>
         <noscript>
-          <style>{`[data-reveal]{transform:none!important}`}</style>
+          <style>{`.beat-still{display:block!important}`}</style>
         </noscript>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
-        />
-        <Ambient />
-        <SmoothScroll />
-        <Nav />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+        <World />
+        <Header />
         <main id="main">{children}</main>
         <Footer />
-        <WhatsAppFloat />
         {/* Vercel serves the analytics script; elsewhere it would 404. */}
         {process.env.NEXT_PUBLIC_VERCEL_ENV && <Analytics />}
       </body>

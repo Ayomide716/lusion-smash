@@ -9,8 +9,8 @@ export const metadata: Metadata = {
 
 export default function CV() {
   return (
-    <div className="container-page pt-32 pb-24 print:p-0">
-      <div className="mx-auto max-w-3xl rounded-3xl bg-[#f7f7f5] p-8 text-[#15161a] shadow-2xl md:p-14 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
+    <div data-beat="lamp:read" className="px-4 pt-28 pb-24 print:p-0">
+      <div className="mx-auto max-w-3xl rounded-lg bg-[#fbf5ea] p-7 text-[#15161a] shadow-2xl md:p-14 print:max-w-none print:rounded-none print:p-0 print:shadow-none">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-black/10 pb-8">
           <div>
             <h1 className="text-4xl font-semibold tracking-tight">{site.name}</h1>
@@ -24,12 +24,12 @@ export default function CV() {
         </header>
 
         <section className="mt-8">
-          <h2 className="font-mono text-xs tracking-widest text-black/60 uppercase">Summary</h2>
+          <h2 className="text-base font-semibold text-black/60">Summary</h2>
           <p className="mt-3">{site.pitch}</p>
         </section>
 
         <section className="mt-8">
-          <h2 className="font-mono text-xs tracking-widest text-black/60 uppercase">Experience</h2>
+          <h2 className="text-base font-semibold text-black/60">Experience</h2>
           <ul className="mt-4 space-y-5">
             {experience.map((job) => (
               <li key={job.company}>
@@ -37,7 +37,7 @@ export default function CV() {
                   <h3 className="font-semibold">
                     {job.role}, {job.company}
                   </h3>
-                  <span className="font-mono text-xs text-black/60">{job.period}</span>
+                  <span className="text-sm text-black/60">{job.period}</span>
                 </div>
                 <p className="mt-1 text-black/75">{job.summary}</p>
               </li>
@@ -46,7 +46,7 @@ export default function CV() {
         </section>
 
         <section className="mt-8">
-          <h2 className="font-mono text-xs tracking-widest text-black/60 uppercase">Selected projects</h2>
+          <h2 className="text-base font-semibold text-black/60">Selected projects</h2>
           <ul className="mt-4 space-y-3">
             {projects.map((p) => (
               <li key={p.slug}>
@@ -60,12 +60,12 @@ export default function CV() {
         </section>
 
         <section className="mt-8">
-          <h2 className="font-mono text-xs tracking-widest text-black/60 uppercase">Skills</h2>
+          <h2 className="text-base font-semibold text-black/60">Skills</h2>
           <dl className="mt-4 grid gap-4 sm:grid-cols-2">
             {skills.map((s) => (
               <div key={s.group}>
                 <dt className="font-semibold">{s.group}</dt>
-                <dd className="text-black/75">{s.items.join(" · ")}</dd>
+                <dd className="text-black/75">{s.items.join(", ")}</dd>
               </div>
             ))}
           </dl>

@@ -1,7 +1,7 @@
-import sys; sys.path.insert(0,'.'); from lib import *; import struct, json, gzip, time
+import sys; sys.path.insert(0,'.'); from lib import *; import models2; import struct, json, gzip, time
 bpy.ops.wm.open_mainfile(filepath='out/objs.blend'); S=bpy.context.scene
-names=['stall','ember','cake','journal','party','plant','books']
-parts={'stall_awning','stall_bulbs','ember_coals','cake_dome','cake_slice','journal_leaf','journal_gear','gift_lid','plant_leaves','book_top','hat'}
+names=sys.argv[1].split(',') if len(sys.argv)>1 else ['lamp','stall','ember','cake','journal','party','plant','books','phone']
+parts={'stall_awning','stall_bulbs','ember_coals','cake_dome','cake_slice','journal_leaf','journal_gear','gift_lid','plant_leaves','book_top','lamp_cord','phone_handset','phone_dial'}
 MATN=[k for k in PAL if k not in('wood',)]
 S.render.engine='CYCLES'; S.cycles.samples=48; S.cycles.device='CPU'
 w=bpy.data.worlds.new('w'); S.world=w; w.light_settings.distance=.7
@@ -28,7 +28,7 @@ def wnorm(me):
         for l,v in zip(p.loop_indices,p.vertices):
             a=adj[v]; k=fn[a]; w=np.where(k@n>c,fa[a],0); s=(k*w[:,None]).sum(0); q=np.linalg.norm(s); cn[l]=s/q if q>1e-12 else n
     return cn
-out={'mats':MATN,'objs':[]}; blob=bytearray(); tot=0; Image=None
+blob=bytearray(); tot=0; Image=None
 def objs_of(root,stop):
     r=[]
     for c in root.children:
@@ -63,7 +63,7 @@ for n in names:
         bpy.ops.object.select_all(action='DESELECT'); b[2].select_set(True); bpy.context.view_layer.objects.active=b[2]; bpy.ops.object.bake(type='AO',target='VERTEX_COLORS')
     bpy.ops.object.select_all(action='DESELECT'); go.select_set(True); bpy.context.view_layer.objects.active=go; S.cycles.samples=160; bpy.ops.object.bake(type='AO',target='IMAGE_TEXTURES',margin=0); S.cycles.samples=48
     np.save(f'out/ao_{n}.npy',np.array(img.pixels[:],dtype='f4').reshape(192,192,4)[...,0])
-    J={'name':n,'parts':[]}
+    blob=bytearray(); J={'name':n,'mats':MATN,'parts':[]}
     for pn,po,o,mm,uvs in built:
         me=o.data; nl=len(me.loops); cn=wnorm(me); vi=np.empty(nl,'i4'); me.loops.foreach_get('vertex_index',vi)
         co=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',co); co=co.reshape(-1,3)
@@ -105,6 +105,6 @@ for n in names:
         J['parts'].append({'n':pn,'v':len(order),'i':len(I),'g':[[k,groups[k]] for k in sorted(groups)],'uv':int(tex.any()),'lo':[round(float(x),5) for x in lo],'sc':[round(float(x),5) for x in sc],'t':[round(x,4) for x in loc],'q':[round(x,4) for x in (rot.x,rot.y,rot.z,rot.w)],'off':st})
         me['x']=0
     for b in built: bpy.data.objects.remove(b[2])
-    bpy.data.objects.remove(go); out['objs'].append(J); print(n,'done',len(blob),flush=True)
-hdr=json.dumps(out,separators=(',',':')).encode(); raw=struct.pack('<I',len(hdr))+hdr+bytes(blob)
-gz=gzip.compress(raw,9); open('out/table.bin','wb').write(gz); open('out/table.raw','wb').write(raw); print('TRIS',tot,'raw',len(raw),'gz',len(gz))
+    bpy.data.objects.remove(go)
+    hdr=json.dumps(J,separators=(',',':')).encode(); raw=struct.pack('<I',len(hdr))+hdr+bytes(blob); gz=gzip.compress(raw,9)
+    open(f'out/{n}.bin','wb').write(gz); print(n,'raw',len(raw),'gz',len(gz),flush=True)

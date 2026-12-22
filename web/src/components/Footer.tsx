@@ -1,67 +1,22 @@
 import Link from "next/link";
 import { site } from "@/content/site";
-import { LocalTime } from "@/components/motion/LocalTime";
-import { LagosWeather } from "@/components/LagosWeather";
-import { Wordmark } from "@/components/motion/Wordmark";
 import { LastUpdated } from "@/components/LastUpdated";
+import { Wordmark } from "@/components/motion/Wordmark";
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t border-line pt-16 text-sm text-muted print:hidden">
-      <div className="container-page flex flex-col gap-10 md:flex-row md:items-end md:justify-between">
-        <div className="grid grid-cols-2 gap-x-12 gap-y-6 sm:grid-cols-3">
-          <div>
-            <p className="text-sm">Local time</p>
-            <p className="mt-2 text-base text-fg">
-              <LocalTime timeZone="Africa/Lagos" /> <span className="text-muted">WAT</span>
-            </p>
-            <LagosWeather className="mt-1 block text-muted" />
-          </div>
-          <div>
-            <p className="text-sm">Status</p>
-            <p className="mt-2 flex items-center gap-2 text-base text-fg">
-              <span aria-hidden className="shrink-0 size-2 rounded-full bg-accent" />
-              {site.availability}
-            </p>
-          </div>
-          <div>
-            <p className="text-sm">Elsewhere</p>
-            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-base text-fg">
-              {site.socials.map((s) => (
-                <li key={s.label}>
-                  <a href={s.href} target="_blank" rel="noreferrer" className="underline decoration-accent/0 underline-offset-4 transition-colors hover:decoration-accent">
-                    {s.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-          <Link
-            href="#main"
-            className="flex size-24 items-center justify-center rounded-full bg-fg text-center text-xs font-medium text-canvas transition-colors duration-300 hover:bg-accent"
-          >
-            Back to top ↑
-          </Link>
-      </div>
-
-      <div className="mt-16 px-3 text-fg md:mt-24">
-        <Wordmark text={site.name} />
-      </div>
-
-      <div className="container-page flex flex-col gap-2 border-t border-line py-6 text-xs sm:flex-row sm:justify-between">
+    <footer className="foot">
+      <Wordmark text={site.name} />
+      <div className="foot-row">
         <p>
-          © {new Date().getFullYear()} {site.name}
-          <span className="block sm:inline">
-            <span className="hidden sm:inline"> · </span>
-            <LastUpdated />
-          </span>
+          © {new Date().getFullYear()} {site.name}. <LastUpdated />
         </p>
         <p>
-          Objects modelled and lit for this site.{" "}
-          <Link href="/how-it-works" className="text-fg underline decoration-accent/40 underline-offset-4 hover:decoration-accent">
-            How this site works
-          </Link>
+          <a href={site.socials[0].href} target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+          <Link href="/cv">Résumé</Link>
+          <Link href="/how-it-works">How this site was made</Link>
         </p>
       </div>
     </footer>
