@@ -5,7 +5,7 @@ import { motion, useScroll, useTransform, type MotionValue } from "motion/react"
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
 function Word({ word, progress, range, accent }: { word: string; progress: MotionValue<number>; range: [number, number]; accent: boolean }) {
-  const opacity = useTransform(progress, range, [0.5, 1]);
+  const opacity = useTransform(progress, range, [accent ? 1 : 0.6, 1]);
   return (
     <motion.span style={{ opacity }} className={accent ? "text-accent" : undefined}>
       {word}{" "}
