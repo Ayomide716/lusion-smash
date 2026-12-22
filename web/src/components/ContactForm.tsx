@@ -22,6 +22,7 @@ export function ContactForm() {
     return () => void tellRoom({ sent: false, writing: 0 });
   }, [state.status]);
   const fields = state.status === "error" ? state.fields : undefined;
+  const typed = state.status === "error" ? state.typed : undefined;
 
   if (state.status === "success")
     return (
@@ -54,17 +55,17 @@ export function ContactForm() {
     <form action={action} onInput={write} noValidate className="form" aria-label="Send a message">
       <label>
         <span>Name</span>
-        <input name="name" autoComplete="name" required {...bad("name")} />
+        <input name="name" autoComplete="name" defaultValue={typed?.name} required {...bad("name")} />
         {why("name")}
       </label>
       <label>
         <span>Email</span>
-        <input name="email" type="email" autoComplete="email" required {...bad("email")} />
+        <input name="email" type="email" autoComplete="email" defaultValue={typed?.email} required {...bad("email")} />
         {why("email")}
       </label>
       <label>
         <span>What do you need?</span>
-        <textarea name="message" rows={3} required {...bad("message")} />
+        <textarea name="message" rows={3} defaultValue={typed?.message} required {...bad("message")} />
         {why("message")}
       </label>
       <div aria-hidden className="trap">

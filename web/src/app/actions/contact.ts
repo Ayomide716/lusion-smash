@@ -8,7 +8,8 @@ export type ContactState =
   | { status: "success" }
   /** The message couldn't be sent from here, so it is handed over written out, one tap from sent. */
   | { status: "ready"; whatsapp: string; mail: string }
-  | { status: "error"; message: string; fields?: Partial<Record<"name" | "email" | "message", string>> };
+  /** `typed` gives back what was written, because the form empties itself after every answer. */
+  | { status: "error"; message: string; typed: Record<"name" | "email" | "message", string>; fields?: Partial<Record<"name" | "email" | "message", string>> };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const WINDOW_MS = 10 * 60 * 1000;
@@ -34,18 +35,19 @@ export async function sendMessage(_prev: ContactState, form: FormData): Promise<
   const email = String(form.get("email") ?? "").trim();
   const message = String(form.get("message") ?? "").trim();
 
+  const typed = { name, email, message };
   const fields: NonNullable<Extract<ContactState, { status: "error" }>["fields"]> = {};
   if (name.length < 2 || name.length > 100) fields.name = "Please enter your name.";
   if (!EMAIL.test(email) || email.length > 200) fields.email = "Please enter a valid email address.";
   if (message.length < 10 || message.length > 5000) fields.message = "Please write at least a sentence (10+ characters).";
   if (Object.keys(fields).length > 0) {
-    return { status: "error", message: "A couple of fields need another look.", fields };
+    return { status: "error", message: "A couple of fields need another look.", typed, fields };
   }
 
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (rateLimited(ip)) {
-    return { status: "error", message: "Too many messages. Please try again in a few minutes." };
+    return { status: "error", message: "Too many messages. Please try again in a few minutes.", typed };
   }
 
   const to = process.env.CONTACT_TO_EMAIL ?? site.email;
