@@ -3,6 +3,8 @@
  * Each is gzipped: positions, normals, a material number and baked soft shadow
  * per vertex, stored as differences so they squeeze small.
  */
+import { load } from "./load";
+
 export type Part = {
   name: string;
   position: Float32Array;
@@ -26,10 +28,10 @@ type Head = {
 
 const unzig = (z: number) => (z >>> 1) ^ -(z & 1);
 
-export async function loadModel(name: string, signal?: AbortSignal): Promise<Model> {
-  const res = await fetch(`/world/${name}.bin`, { signal });
-  if (!res.ok || !res.body) throw new Error(`${name}: ${res.status}`);
-  const raw = await new Response(res.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+export const loadModel = (name: string, signal: AbortSignal): Promise<Model> => load(`/world/${name}.bin`, signal, read);
+
+async function read(file: Response): Promise<Model> {
+  const raw = await new Response(file.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   const headLen = new DataView(raw).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(raw, 4, headLen))) as Head;
   // Blender is z-up: (x, y, z) becomes (x, z, -y).

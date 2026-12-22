@@ -1,4 +1,5 @@
 import { clamp, compose, cross, lookAt, mix, mul, norm, project, rgb, smooth, sub, type M4, type V3 } from "./math";
+import { load } from "./load";
 import { loadModel, type Model } from "./model";
 import { BASE, OBJECTS, ROOMS, type ObjectName } from "./rooms";
 import { DEPTH_FRAG, objectFrag, POINT_FRAG, POINT_VERT, setFrag, VERT } from "./shaders";
@@ -162,8 +163,10 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(fill));
     return t;
   };
+  const stop = new AbortController();
   const picture = async (t: WebGLTexture, src: string) => {
-    const b = await createImageBitmap(await (await fetch(src)).blob(), { colorSpaceConversion: "none" });
+    const b = await load(src, stop.signal, async (file) => createImageBitmap(await file.blob(), { colorSpaceConversion: "none" }));
+    if (gone) return;
     gl.activeTexture(gl.TEXTURE7);
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -674,7 +677,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     if (before && pace > before * 0.88 && pace < 40) { maxDpr = full; settled = true; size(); return; }
     slow = 0; before = pace; warm = 0;
     if (dpr > 0.9) { maxDpr = Math.max(0.85, dpr * (pace > 60 ? 0.6 : 0.8)); size(); }
-    else if (pace > 60) opts.onFail("slow");
+    else if (pace > 80) opts.onFail("slow");
   }
   const plan = () => { poses = places.map((p) => poseOf(p, wide)); };
   /** Where the camera is at this point of the page. */
@@ -819,18 +822,21 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
   document.addEventListener("visibilitychange", wake);
 
   // --- Start: the room you are in and the one you can see into, then the rest while you look ---
-  const stop = new AbortController();
   (async () => {
     size();
     // The page has said where it is by now, also when it was reloaded halfway down.
     await null;
     const first = placeOf(places[Math.round(target)] ?? opts.first).name, i0 = OBJECTS.indexOf(first);
-    const fetchPic = (n: ObjectName) => PICS[n] && picture(pages[n]!, `/world/${PICS[n]}.webp`);
-    const early = [first, OBJECTS[i0 + 1]].filter(Boolean);
-    const [programs, ...models] = await Promise.all([linked(), ...early.map((n) => loadModel(n, stop.signal)), picture(contact, "/world/contact.webp"), ...early.map(fetchPic)]);
+    const fetchPic = (n: ObjectName) => { if (PICS[n]) picture(pages[n]!, `/world/${PICS[n]}.webp`).catch(() => {}); };
+    /** An object that isn't here yet never holds up the others, and never takes the 3D away. */
+    const bring = async (n: ObjectName) => { fetchPic(n); const m = await loadModel(n, stop.signal); if (!gone) { addModel(m); fresh.clear(); dirty = true; if (ready) wake(); } };
+    const soon = (p: Promise<unknown>, ms: number) => Promise.race([p.catch(() => {}), new Promise((r) => setTimeout(r, ms))]);
+    const next = OBJECTS[i0 + 1], shade = picture(contact, "/world/contact.webp"), second = next ? bring(next) : Promise.resolve();
+    const [programs] = await Promise.all([linked(), bring(first)]);
+    // What shows through the door, and the small shadows: a moment's grace, then start without them.
+    await Promise.all([soon(shade, 1500), soon(second, 1500)]);
     if (gone) return;
     pr = programs;
-    for (const m of models.slice(0, early.length)) addModel(m as Model);
     if (!photo) items.get(first)!.awake = 1;
     if (first === "chair") page = files[0] = 1;
     cur = target;
@@ -838,14 +844,17 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     size();
     opts.onReady();
     wake();
-    const others = OBJECTS.filter((n) => !early.includes(n)).sort((p, q) => { const d = (n: ObjectName) => { const k = OBJECTS.indexOf(n) - i0; return k > 0 ? k : 0.5 - k * 1.5; }; return d(p) - d(q); });
-    for (const n of others) {
-      const m = await loadModel(n, stop.signal);
-      if (gone) return;
-      addModel(m);
-      void fetchPic(n);
+    const left = new Set<ObjectName>(OBJECTS.filter((n) => n !== first && n !== next));
+    await second.catch(() => {});
+    while (left.size && !gone) {
+      // The nearest room ahead of wherever the visitor is by now, then the ones behind.
+      const at = OBJECTS.indexOf(active), far = (n: ObjectName) => { const k = OBJECTS.indexOf(n) - at; return k >= 0 ? k : 0.5 - k * 1.5; };
+      const n = [...left].sort((p, q) => far(p) - far(q))[0];
+      left.delete(n);
+      await bring(n).catch((e) => { if (!gone) console.warn(e); });
       await new Promise((r) => setTimeout(r, 30));
     }
+    if (gone) return;
     (canvas as HTMLCanvasElement & { full?: boolean }).full = true;
   })().catch((e) => { if (!gone) { console.warn(e); opts.onFail("start"); } });
 

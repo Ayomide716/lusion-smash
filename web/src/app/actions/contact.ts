@@ -6,7 +6,7 @@ import { site } from "@/content/site";
 export type ContactState =
   | { status: "idle" }
   | { status: "success" }
-  /** This copy of the site can't send email itself, so the message is handed over written out, one tap from sent. */
+  /** The message couldn't be sent from here, so it is handed over written out, one tap from sent. */
   | { status: "ready"; whatsapp: string; mail: string }
   | { status: "error"; message: string; fields?: Partial<Record<"name" | "email" | "message", string>> };
 
@@ -48,33 +48,39 @@ export async function sendMessage(_prev: ContactState, form: FormData): Promise<
     return { status: "error", message: "Too many messages. Please try again in a few minutes." };
   }
 
-  const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.CONTACT_TO_EMAIL ?? site.email;
-  if (!apiKey) {
-    // Never claim a message was sent when it can't be.
-    const text = `Hi ${site.shortName}, I'm ${name}. ${message}\n\nMy email: ${email}`;
-    return {
-      status: "ready",
-      whatsapp: `${site.whatsapp.href.split("?")[0]}?text=${encodeURIComponent(text)}`,
-      mail: `mailto:${to}?subject=${encodeURIComponent(`New message from ${name}`)}&body=${encodeURIComponent(text)}`,
-    };
-  }
+  if (await deliver(to, name, email, message)) return { status: "success" };
 
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: process.env.CONTACT_FROM_EMAIL ?? "Portfolio <onboarding@resend.dev>",
-      to: [to],
-      reply_to: email,
-      subject: `New message from ${name}`,
-      text: `${message}\n\n— ${name} <${email}>`,
-    }),
-  });
+  // Never claim a message was sent when it wasn't, and never lose one: hand it back written out.
+  const text = `Hi ${site.shortName}, I'm ${name}. ${message}\n\nMy email: ${email}`;
+  return {
+    status: "ready",
+    whatsapp: `${site.whatsapp.href.split("?")[0]}?text=${encodeURIComponent(text)}`,
+    mail: `mailto:${to}?subject=${encodeURIComponent(`New message from ${name}`)}&body=${encodeURIComponent(text)}`,
+  };
+}
 
-  if (!res.ok) {
-    console.error("[contact] Resend failed", res.status, await res.text());
-    return { status: "error", message: `Something went wrong sending that. You can email me directly at ${site.email}.` };
+/** Sends the message to the inbox. False when it can't, for any reason. */
+async function deliver(to: string, name: string, email: string, message: string) {
+  const key = process.env.RESEND_API_KEY?.trim();
+  if (!key) return false;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.CONTACT_FROM_EMAIL ?? "Portfolio <onboarding@resend.dev>",
+        to: [to],
+        reply_to: email,
+        subject: `New message from ${name.replace(/\s+/g, " ")}`,
+        text: `${message}\n\n${name}\n${email}`,
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok) console.error("[contact] Resend refused", res.status, await res.text());
+    return res.ok;
+  } catch (e) {
+    console.error("[contact] Resend not reached", e instanceof Error ? e.name : "unknown");
+    return false;
   }
-  return { status: "success" };
 }

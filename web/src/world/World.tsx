@@ -30,19 +30,32 @@ export function World() {
   const engine = useRef<Engine | null>(null);
   const seen = useRef("");
   const first = firstPlace(path);
+  // Goes up when the phone took the graphics away (it does, behind other apps) and the rooms are built again.
+  const [run, setRun] = useState(0);
+  // The still behind the page while the live picture is on its way: it follows where you are.
+  const [spot, setSpot] = useState("");
 
   // Start once, straight away.
   useEffect(() => {
     const root = document.documentElement;
-    const net = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const net = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     const force = new URLSearchParams(location.search).has("3d");
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!force && (calm || net?.saveData || /(^|-)2g$/.test(net?.effectiveType ?? "") || typeof DecompressionStream === "undefined")) {
+    if (!force && (calm || net?.saveData || typeof DecompressionStream === "undefined")) {
       root.dataset.world = "off";
       window.dispatchEvent(new Event("resize"));
       return;
     }
+    let again = 0;
     const off = (why: string) => {
+      if (why === "lost" && run < 5) {
+        root.dataset.world = "wait";
+        engine.current?.dispose();
+        engine.current = null;
+        again = window.setTimeout(() => setRun(run + 1), 500);
+        return;
+      }
+      root.dataset.why = why;
       root.dataset.world = "off";
       window.dispatchEvent(new Event("resize"));
       if (force) console.warn("world off:", why);
@@ -80,10 +93,11 @@ export function World() {
       off("start");
     }
     return () => {
+      clearTimeout(again);
       engine.current?.dispose();
       engine.current = null;
     };
-  }, [router]);
+  }, [router, run]);
 
   // Follow the page: which place is on screen, and how far to the next.
   useEffect(() => {
@@ -122,6 +136,7 @@ export function World() {
       engine.current?.go(p, jump);
       start = false;
       seen.current = places[now];
+      if (root.dataset.world === "wait" && !seen.current.endsWith(":read")) setSpot(seen.current.replace(":next", ""));
       root.dataset.place = places[now].split(":")[0];
       const page = beats[now]?.dataset.beat?.endsWith(":read") ? beats[now] : null;
       // Past the last place the picture moves up with the page.
@@ -185,9 +200,9 @@ export function World() {
       removeEventListener("resize", again);
       cancelAnimationFrame(queued);
     };
-  }, [path]);
+  }, [path, run]);
 
-  const still = first.replace(":", "-");
+  const still = (spot || first).replace(":", "-");
   // Ask for the first object with the page itself, not after the scripts have run.
   const [object] = useState(() => first.split(":")[0]);
   // …and the one you can see through its doorway.
@@ -201,7 +216,7 @@ export function World() {
         <source media="(min-aspect-ratio: 1/1)" srcSet={`/world/still/${still}-wide.webp`} />
         <img src={`/world/still/${still}-tall.webp`} alt="" fetchPriority="high" decoding="sync" />
       </picture>
-      <canvas ref={canvas} />
+      <canvas key={run} ref={canvas} />
     </div>
   );
 }
