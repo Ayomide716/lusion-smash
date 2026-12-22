@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { EARLY } from "@/world/early";
 import { World } from "@/world/World";
 import { services, site } from "@/content/site";
 import "./globals.css";
@@ -72,6 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-world="wait" suppressHydrationWarning className={sans.variable}>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: EARLY }} />
         <a href="#main" className="skip">
           Skip to content
         </a>

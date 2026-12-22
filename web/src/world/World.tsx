@@ -15,6 +15,39 @@ declare global {
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
+/** Remembers, for this visit only, that this device has no graphics to draw with. */
+const note = (none: boolean) => {
+  try {
+    if (none) sessionStorage.stills = "1";
+    else delete sessionStorage.stills;
+  } catch {}
+};
+
+/** Changes to the stills' layout, which is taller, without moving the visitor to another part of the page. */
+function toStills(place: string) {
+  const root = document.documentElement;
+  if (root.dataset.world === "off") return;
+  const kind = (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type;
+  const loading = document.readyState !== "complete";
+  const asked = !place && location.hash ? document.getElementById(location.hash.slice(1)) : null;
+  const beat = asked ? null : document.querySelector<HTMLElement>(`[data-beat="${place}"]`);
+  const old = beat?.getBoundingClientRect();
+  root.dataset.world = "off";
+  window.dispatchEvent(new Event("resize"));
+  if (beat && old && scrollY > 0) {
+    // Same place, and as far into it as before.
+    const r = beat.getBoundingClientRect(), into = place.endsWith(":read") ? clamp01(-old.top / old.height) * r.height : 0;
+    scrollTo(0, r.top + scrollY + into);
+  }
+  if (!asked || kind === "reload" || kind === "back_forward") return;
+  asked.scrollIntoView({ block: "start" });
+  if (!loading) return;
+  // Once more when everything is in, unless the visitor has set off already.
+  const stop = new AbortController();
+  for (const e of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(e, () => stop.abort(), { signal: stop.signal, passive: true });
+  addEventListener("load", () => { asked.scrollIntoView({ block: "start" }); stop.abort(); }, { signal: stop.signal });
+}
+
 /**
  * The room behind every page. It lives in the layout, so going from page to
  * page never rebuilds it: the camera just walks to the next place.
@@ -42,8 +75,7 @@ export function World() {
     const force = new URLSearchParams(location.search).has("3d");
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!force && (calm || net?.saveData || typeof DecompressionStream === "undefined")) {
-      root.dataset.world = "off";
-      window.dispatchEvent(new Event("resize"));
+      toStills(seen.current);
       return;
     }
     let again = 0;
@@ -56,8 +88,7 @@ export function World() {
         return;
       }
       root.dataset.why = why;
-      root.dataset.world = "off";
-      window.dispatchEvent(new Event("resize"));
+      toStills(seen.current);
       if (force) console.warn("world off:", why);
       engine.current?.dispose(true);
       engine.current = null;
@@ -89,7 +120,9 @@ export function World() {
         }
       };
       window.dispatchEvent(new Event("resize"));
-    } catch {
+      note(false);
+    } catch (e) {
+      if (/no webgl2|software/.test(String(e))) note(true);
       off("start");
     }
     return () => {
