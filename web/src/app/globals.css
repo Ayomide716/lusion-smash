@@ -299,6 +299,7 @@ html[data-world="off"] article .beat-last .beat-still { top: -15svh; }
   .btn { height: 2.75rem; padding-inline: 0.9rem; }
   .link { font-size: 1rem; }
   .rows a { padding-block: 0.55rem; }
+  .steps p { display: none; }
   .quotes { margin-top: 0.5rem; }
   .quotes blockquote { font-size: 0.95rem; line-height: 1.35; }
   .quotes li p, .quote-names button { font-size: 0.95rem; margin-top: 0.4rem; }

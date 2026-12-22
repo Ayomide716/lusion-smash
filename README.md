@@ -16,7 +16,7 @@ walks you through the doorways from one to the next. The text is ordinary HTML a
 ## The walk
 
 - `walk.ts` holds the building (one box room every `DEEP` metres) and where you stand for each place. A place is an object's
-  name with an optional mode: `stall`, `stall:close` (a project page), `stall:read` (turned to the side wall, behind text),
+  name with an optional mode: `stall`, `stall:close` (a project page), `stall:read` (the room slides up and text sits over its floor),
   `chair:file` (the résumé drawer).
 - `World.tsx` sits in the layout, so changing page never rebuilds the scene. It reads the page's `data-beat="place"` elements
   and tells the engine how far along the walk the page is. Scrolling is the browser's own.

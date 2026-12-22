@@ -161,26 +161,25 @@ export const ROOMS: Record<ObjectName, Room> = {
 
 /**
  * How an object stands in its room: seen from this many degrees to its side,
- * this big, and which part of it is its middle. On a tall screen the objects
- * take turns, one on each side of the way through; on a wide one they all keep
- * to the right, clear of the words.
+ * this big, and which part of it is its middle. They all stand to the right of
+ * the way through, so the walk is one straight line.
  */
-export type Seat = { side: 1 | -1; az: number; size: number; mid: number };
-const seat = (side: 1 | -1, az: number, size: number, mid = 0): Seat => ({ side, az, size, mid });
+export type Seat = { az: number; size: number; mid: number };
+const seat = (az: number, size: number, mid = 0): Seat => ({ az, size, mid });
 
 export const SEATS: Record<ObjectName, Seat> = {
-  lamp: seat(1, 12, 0.92, -0.27),
-  stall: seat(-1, -24, 0.86),
-  plant: seat(1, -16, 1.02, 0.32),
-  journal: seat(-1, -14, 0.92),
-  party: seat(1, -18, 0.98, 0.14),
-  books: seat(-1, -20, 1.08, 0.28),
-  ember: seat(1, -12, 1.1, 0.16),
-  cake: seat(-1, -14, 0.92, 0.26),
-  shelf: seat(1, -16, 0.87),
-  steps: seat(1, 14, 0.86),
-  radio: seat(-1, -14, 1, 0.05),
-  chair: seat(1, 8, 0.96),
-  phone: seat(-1, -18, 1.12, -0.02),
-  letter: seat(1, 10, 1),
+  lamp: seat(12, 0.92, -0.27),
+  stall: seat(-24, 0.86),
+  plant: seat(-16, 1.02, 0.32),
+  journal: seat(-14, 0.92),
+  party: seat(-18, 0.98, 0.14),
+  books: seat(-20, 1.08, 0.28),
+  ember: seat(-12, 1.1, 0.16),
+  cake: seat(-14, 0.92, 0.26),
+  shelf: seat(-16, 0.87),
+  steps: seat(14, 0.86),
+  radio: seat(-14, 1, 0.05),
+  chair: seat(8, 0.96),
+  phone: seat(-18, 1.12, -0.02),
+  letter: seat(10, 1),
 };

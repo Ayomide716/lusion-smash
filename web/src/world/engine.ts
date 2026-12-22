@@ -2,7 +2,7 @@ import { clamp, compose, cross, lookAt, mix, mul, norm, project, rgb, smooth, su
 import { loadModel, type Model } from "./model";
 import { BASE, OBJECTS, ROOMS, type ObjectName } from "./rooms";
 import { DEPTH_FRAG, objectFrag, POINT_FRAG, POINT_VERT, setFrag, VERT } from "./shaders";
-import { backOf, between, DEEP, forward, FOV, FRAME, frontOf, placeOf, poseOf, ROOM, roomAt, spot, type Pose, type Spot } from "./walk";
+import { backOf, between, DEEP, forward, FOV, FRAME, frontOf, placeOf, poseOf, ROOM, roomAt, spot, STROLL, type Pose, type Spot } from "./walk";
 
 type Mesh = { vao: WebGLVertexArrayObject; groups: [number, number, number][]; t: V3; q: number[]; name: string; M: M4 };
 type Item = { name: ObjectName; meshes: Mesh[]; mat: Float32Array; matB: Float32Array; awake: number; vel: number; since: number; spin: number; spinVel: number; held: boolean; burst: number };
@@ -277,7 +277,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     const r = ROOMS[name], s = spot(name, wide), g = r.glow, k = r.key, own = name === "lamp";
     const after = OBJECTS[OBJECTS.indexOf(name) + 1];
     const next: V3 = after ? rgb(ROOMS[after].room) : [1, 0.6, 0.34];
-    const near = (v: V3): V3 => [s.x + v[0] * s.side, v[1] * (v[1] > 2 ? 0.86 : 1), s.z + v[2]];
+    const near = (v: V3): V3 => [s.x + v[0], v[1] * (v[1] > 2 ? 0.86 : 1), s.z + v[2]];
     const l: Light = {
       spot: s, room: rgb(r.room), key: rgb(k.c).map((v) => v * k.i) as V3, from: own ? out(s, k.from) : near(k.from), to: own ? out(s, k.to) : near(k.to), cone: k.cone, soft: k.soft,
       back: r.back, fill: r.fill, rim: r.rim, glow: (g ? rgb(g.c).map((v) => v * g.i) : [0, 0, 0]) as V3, glowAt: out(s, g?.at ?? [0, 1, 0]), halo: g?.halo ?? 0, gloss: r.gloss ?? 1,
@@ -296,14 +296,6 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
       if (spin) l = { ...l, from: out(l.spot, ROOMS.lamp.key.from, spin), to: out(l.spot, ROOMS.lamp.key.to, spin), glowAt: out(l.spot, ROOMS.lamp.glow!.at, spin) };
     }
     if (name === "shelf") { const k = cubby(); l = { ...l, glowAt: out(l.spot, k.at), glow: l.glow.map((v) => v * k.on) as V3 }; }
-    const y = name === active ? smooth(0.1, 1, Math.abs(pose.yaw) / (Math.PI / 2)) : 0;
-    if (y > 0) {
-      // To read by: the lamp moves far to the other side, so the object's shadow falls on the wall behind the words.
-      const s = l.spot, v = (a: V3, b: V3): V3 => [mix(a[0], b[0], y), mix(a[1], b[1], y), mix(a[2], b[2], y)];
-      const side = Math.sign(pose.yaw), z = (news.reading - 0.5) * 1.5;
-      const c = rgb("#ffd9a6");
-      l = { ...l, from: v(l.from, [s.x + side * 4.4, 0.5, s.z + z]), to: v(l.to, [s.x, 0.78, s.z]), cone: [mix(l.cone[0], 34, y), mix(l.cone[1], 8, y)], soft: mix(l.soft, 0.28, y), key: v(l.key, [c[0] * 1.7, c[1] * 1.7, c[2] * 1.7]), back: l.back * (1 - 0.8 * y), halo: l.halo * (1 - y), glow: l.glow.map((q) => q * (1 - y)) as V3, on: l.on * (1 - y) };
-    }
     return l;
   };
 
@@ -400,7 +392,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
         const f = clamp(((photo ? sentAt : time - sentAt) - 2.05) / 2.7, 0, 1);
         if (f > 0) {
           const was = m.M.slice() as M4, z = backOf(13);
-          fly(m.M, [[was[12], was[13], was[14]], [was[12] * 0.82, 1.02, s.z + 0.36], [0.3 * s.side, 0.96, s.z - 0.6], [0, 0.9, z], [0, 0.85, z - 2.6], [-0.2, 1.1, z - 6]], f * f * (3 - 2 * f) * 0.6 + f * 0.4, 1, true);
+          fly(m.M, [[was[12], was[13], was[14]], [was[12] * 0.82, 1.02, s.z + 0.36], [0.3, 0.96, s.z - 0.6], [0, 0.9, z], [0, 0.85, z - 2.6], [-0.2, 1.1, z - 6]], f * f * (3 - 2 * f) * 0.6 + f * 0.4, 1, true);
           env = m.M;
         }
       }
@@ -487,7 +479,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     gl.uniform4f(u.uCone, Math.cos(l.cone[0] * rad), Math.cos(l.cone[1] * rad), d2, 1);
     gl.uniform4f(u.uBox, ROOM.half, ROOM.high, frontOf(i), l.open ? backOf(i + 1) : backOf(i));
     gl.uniform3f(u.uGate, ROOM.gate[0], ROOM.gate[1], l.open ? 1 : 0);
-    gl.uniform4f(u.uObj, l.spot.x, l.spot.z, l.spot.size, l.spot.side);
+    gl.uniform4f(u.uObj, l.spot.x, l.spot.z, l.spot.size, 1);
     gl.uniform3f(u.uDoor, l.door[0] * dim, l.door[1] * dim, l.door[2] * dim);
     gl.uniformMatrix4fv(u.uSM, false, SMs.get(i) ?? new Float32Array(16));
     gl.uniform1f(u.uLayer, i % LAYERS); gl.uniform1f(u.uFar, FAR);
@@ -512,20 +504,19 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
   function render() {
     const A = wide ? FRAME.wide : FRAME.tall, a = w / h, z0 = pose.zoom;
     const kx = (a < A ? A / a : 1) * z0, ky = (a < A ? 1 : a / A) * z0;
-    const P = project(wide ? FOV.wide : FOV.tall, A, NEAR, 60, kx, ky, 0, pose.sy / z0);
+    const P = project(wide ? FOV.wide : FOV.tall, A, NEAR, 60, kx, ky, pose.sx / z0, pose.sy / z0);
     const eye: V3 = [pose.x, pose.y, pose.z], f = forward(pose);
     const VP = mul(P, lookAt(eye, [eye[0] + f[0], eye[1] + f[1], eye[2] + f[2]]));
     const cw = canvas.width, ch = canvas.height;
 
     // Which rooms can be seen, and through how much of the screen.
-    const here = roomAt(pose.z), away = Math.abs(pose.yaw) > 0.9;
+    const here = roomAt(pose.z);
     const rooms: { i: number; box: [number, number, number, number]; l: Light; it?: Item }[] = [];
     let box: [number, number, number, number] = [0, 0, cw, ch];
     for (let i = here; i < OBJECTS.length + 1 && rooms.length < 4; i++) {
       const it = i < OBJECTS.length ? items.get(OBJECTS[i]) : undefined;
       if (i < OBJECTS.length) rooms.push({ i, box, l: lightNow(OBJECTS[i]), it });
       else { rooms.push({ i, box, l: rooms[rooms.length - 1]?.l ?? lightNow("letter") }); break; }
-      if (away) break;
       if (ROOMS[OBJECTS[i]].open) continue;
       const z = frontOf(i + 1), [gx, gy] = ROOM.gate;
       let x0 = 9, x1 = -9, y0 = 9, y1 = -9, near = false;
@@ -553,7 +544,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
       if (!it) continue;
       const key = `${i}|${l.from.map((v) => v.toFixed(3))}|${l.cone[0].toFixed(2)}`, sheet = i % LAYERS;
       const own = [...fresh].some(([n, k]) => n === i && k === key);
-      if (own && !(i === here && now && idle < 1e6 && !away)) continue;
+      if (own && !(i === here && now && idle < 1e6)) continue;
       if (own && !now) continue;
       const down = Math.abs(norm(sub(l.to, l.from))[1]) > 0.97;
       const LV = down ? lookAt(l.from, [l.to[0], l.to[1], l.to[2] - 0.02]) : lookAt(l.from, l.to);
@@ -587,7 +578,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     const ww = Math.max(2, cw >> 1), hh = Math.max(2, ch >> 1);
     const grown = ww !== rw || hh !== rh;
     if (grown) reflSize(ww, hh);
-    const solid = away ? [] : rooms.filter((r) => r.it);
+    const solid = rooms.filter((r) => r.it);
     if (now || grown) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, reflFb);
       gl.viewport(0, 0, rw, rh);
@@ -610,7 +601,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     gl.clearColor(deep[0], deep[1], deep[2], 1); gl.clear(gl.COLOR_BUFFER_BIT);
     for (const r of rooms) {
       gl.scissor(r.box[0], r.box[1], r.box[2] - r.box[0], r.box[3] - r.box[1]);
-      if (r.it && !away) {
+      if (r.it) {
         u = pass(pr.obj);
         enter(u, r.i, r.l, eye, 0);
         gl.uniform1i(u.uPage, 2); gl.uniform4f(u.uGrow, 1, 1, 1, 1); gl.uniform1f(u.uGlass, 0);
@@ -635,7 +626,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     // --- glass, sparks, dust, confetti, halo
     gl.enable(gl.BLEND); gl.depthMask(false);
     const px = ch * P[5];
-    for (const r of away ? [] : rooms.slice(0, 2)) {
+    for (const r of rooms.slice(0, 2)) {
       if (!r.it) continue;
       gl.scissor(r.box[0], r.box[1], r.box[2] - r.box[0], r.box[3] - r.box[1]);
       const { l, it } = r, s = l.spot, on = mix(1, lamp, l.on) * pose.dim * pose.light;
@@ -687,14 +678,27 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
   }
   const plan = () => { poses = places.map((p) => poseOf(p, wide)); };
   /** Where the camera is at this point of the page. */
-  const poseAt = (at: number) => { const i = clamp(Math.floor(at), 0, poses.length - 1), j = Math.min(i + 1, poses.length - 1); return between(poses[i], poses[j], clamp(at - i, 0, 1)); };
+  const poseAt = (at: number) => {
+    const i = clamp(Math.floor(at), 0, poses.length - 1), j = Math.min(i + 1, poses.length - 1);
+    const here = (k: number): Pose => (places[k]?.endsWith(":read") ? { ...poses[k], sy: poses[k].sy + STROLL * stroll } : poses[k]);
+    return between(here(i), here(j), i === j ? 0 : clamp(at - i, 0, 1));
+  };
+  /** Follow a goal with some weight: it picks up speed and slows down softly, and never overshoots. */
+  const glide = (x: number, goal: number, v: number, dt: number, k: number): [number, number] => {
+    const d = x - goal, a = v + k * d, q = Math.exp(-k * dt);
+    return [goal + (d + a * dt) * q, (v - k * a * dt) * q];
+  };
+  let speed = 0, stroll = 0, strollV = 0;
   function settle(dt: number) {
     // Follow the scroll with a little weight. Just after a page change the browser may still be
     // putting the scroll back where it was, so take that as it comes.
     const c = cur;
-    if (photo || (from && fromT < 0.3)) cur = target;
-    else cur += (target - cur) * (1 - Math.exp(-dt * 8));
-    if (Math.abs(cur - target) < 0.0006) cur = target;
+    if (photo || (from && fromT < 0.3)) { cur = target; speed = 0; }
+    else [cur, speed] = glide(cur, target, speed, dt, 8.5);
+    if (Math.abs(cur - target) < 0.0006 && Math.abs(speed) < 0.004) { cur = target; speed = 0; }
+    const s = stroll;
+    if (photo) stroll = news.reading; else [stroll, strollV] = glide(stroll, news.reading, strollV, dt, 6);
+    if (Math.abs(stroll - news.reading) < 0.0004 && Math.abs(strollV) < 0.002) { stroll = news.reading; strollV = 0; }
     let p = poseAt(cur);
     if (from) {
       fromT = Math.min(1, fromT + dt / (turn ? 1.35 : 1.05));
@@ -710,7 +714,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     // The paper plane leaves with you.
     const i = Math.floor(cur);
     leaving = placeOf(places[i] ?? "").name === "steps" && placeOf(places[i + 1] ?? "").name === "radio" ? smooth(0.02, 0.9, cur - i) : 0;
-    return !!from || c !== cur;
+    return !!from || c !== cur || s !== stroll;
   }
   function tick(now: number) {
     frame = 0;
@@ -768,11 +772,11 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     const kx = (a < A ? A / a : 1) * pose.zoom, ky = (a < A ? 1 : a / A) * pose.zoom;
     const nx = (ev.clientX / w) * 2 - 1, ny = 1 - (ev.clientY / h) * 2;
     const z = forward(pose), x = norm(cross(z, [0, 1, 0])), y = cross(x, z);
-    const px = ((nx / kx) * A) / f, py = (ny / ky - pose.sy / pose.zoom) / f;
+    const px = ((nx / kx - pose.sx / pose.zoom) * A) / f, py = (ny / ky - pose.sy / pose.zoom) / f;
     const d = norm([z[0] + x[0] * px + y[0] * py, z[1] + x[1] * px + y[1] * py, z[2] + x[2] * px + y[2] * py]);
     const it = items.get(active), s = lightOf(active).spot;
-    if (!it || Math.abs(pose.yaw) > 0.3) return;
-    const o = sub([1.3 * s.side, 0.7 * s.size, s.z], [pose.x, pose.y, pose.z]), along = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+    if (!it) return;
+    const o = sub([1.3, 0.7 * s.size, s.z], [pose.x, pose.y, pose.z]), along = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
     return along > 0 && Math.hypot(o[0] - d[0] * along, o[1] - d[1] * along, o[2] - d[2] * along) < 0.95 ? it : undefined;
   };
   let drag: { id: number; x: number; y: number; px: number; moved: boolean; it: Item; t: number } | null = null;
@@ -786,8 +790,10 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
   const move = (ev: PointerEvent) => {
     if (!drag) { if (ev.pointerType === "mouse" && ready) canvas.style.cursor = pick(ev) ? "grab" : ""; return; }
     if (ev.pointerId !== drag.id) return;
-    if (!drag.moved && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 7) drag.moved = true;
-    if (!drag.moved) return;
+    const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) > 7) drag.moved = true;
+    // Only a clearly sideways drag turns the object. A thumb on its way up or down never does.
+    if (!drag.it.held) { if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.6) return; drag.px = ev.clientX; }
     canvas.style.cursor = "grabbing";
     const now = performance.now(), d = ((ev.clientX - drag.px) / Math.min(w, 700)) * Math.PI * 1.4;
     drag.it.held = true; drag.it.spin += d;
@@ -798,7 +804,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
     if (!drag || ev.pointerId !== drag.id) return;
     const d = drag;
     drag = null; canvas.style.cursor = ""; d.it.held = false;
-    if (performance.now() - d.t > 90) d.it.spinVel = 0;
+    if (performance.now() - d.t > 90 || ev.type === "pointercancel") d.it.spinVel = 0;
     if (ev.type === "pointerup" && !d.moved) api.onTap?.(d.it.name);
   };
   canvas.addEventListener("pointerdown", down);
@@ -849,6 +855,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
       if (pose) from = { ...pose };
       places = next;
       plan();
+      stroll = strollV = speed = news.reading = 0;
       cur = target = clamp(target, 0, places.length - 1);
     },
     go(at, jump) {
@@ -860,7 +867,7 @@ export function createWorld(canvas: HTMLCanvasElement, opts: { first: string; on
         cur = target = at;
       } else if (Math.abs(at - target) > 1.4 && pose) {
         // The menu, or a very big jump: the light goes down here and comes up there.
-        from = { ...pose }; fromT = 0; turn = 0;
+        from = { ...pose }; fromT = 0; turn = 0; speed = 0;
         cur = target = at;
       } else if (at === target) return;
       target = at;
