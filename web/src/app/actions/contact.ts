@@ -6,6 +6,8 @@ import { site } from "@/content/site";
 export type ContactState =
   | { status: "idle" }
   | { status: "success" }
+  /** This copy of the site can't send email itself, so the message is handed over written out, one tap from sent. */
+  | { status: "ready"; whatsapp: string; mail: string }
   | { status: "error"; message: string; fields?: Partial<Record<"name" | "email" | "message", string>> };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -49,9 +51,13 @@ export async function sendMessage(_prev: ContactState, form: FormData): Promise<
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.CONTACT_TO_EMAIL ?? site.email;
   if (!apiKey) {
-    // Never claim a message was sent when it can't be, e.g. on preview builds.
-    console.warn("[contact] RESEND_API_KEY not set; message not sent");
-    return { status: "error", message: `The form can't send from this version of the site. Please email me at ${site.email} or use WhatsApp.` };
+    // Never claim a message was sent when it can't be.
+    const text = `Hi ${site.shortName}, I'm ${name}. ${message}\n\nMy email: ${email}`;
+    return {
+      status: "ready",
+      whatsapp: `${site.whatsapp.href.split("?")[0]}?text=${encodeURIComponent(text)}`,
+      mail: `mailto:${to}?subject=${encodeURIComponent(`New message from ${name}`)}&body=${encodeURIComponent(text)}`,
+    };
   }
 
   const res = await fetch("https://api.resend.com/emails", {

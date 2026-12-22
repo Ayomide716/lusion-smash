@@ -12,10 +12,13 @@ const write = (e: FormEvent<HTMLFormElement>) => {
   tellRoom({ writing: Math.min(1, (n("name") ? 0.12 : 0) + (n("email") ? 0.1 : 0) + Math.min(0.78, n("message") / 110)) });
 };
 
+const away = () => tellRoom({ sent: true, writing: 1 });
+
 export function ContactForm() {
   const [state, action, pending] = useActionState(sendMessage, initial);
   useEffect(() => {
     if (state.status === "success") tellRoom({ sent: true, writing: 1 });
+    if (state.status === "ready") tellRoom({ writing: 1 });
     return () => void tellRoom({ sent: false, writing: 0 });
   }, [state.status]);
   const fields = state.status === "error" ? state.fields : undefined;
@@ -25,6 +28,22 @@ export function ContactForm() {
       <div role="status" className="form sent">
         <h3 className="t-md">Message sent.</h3>
         <p className="t-body">Thanks for reaching out. I’ll reply within two working days.</p>
+      </div>
+    );
+
+  if (state.status === "ready")
+    return (
+      <div role="status" className="form sent">
+        <h3 className="t-md">Your message is written.</h3>
+        <p className="t-body">One more tap sends it. Pick what suits you.</p>
+        <p className="acts">
+          <a href={state.whatsapp} onClick={away} target="_blank" rel="noreferrer" className="btn">
+            Send on WhatsApp
+          </a>
+          <a href={state.mail} onClick={away} className="link">
+            Send by email
+          </a>
+        </p>
       </div>
     );
 
